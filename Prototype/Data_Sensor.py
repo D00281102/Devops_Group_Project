@@ -13,6 +13,7 @@ MQTT_TOPIC = "sensors/telemetry"
 # Path to the IoT telemetry dataset
 BUILDING_ID = int(os.getenv("BUILDING_ID", "1"))
 DEVICE_ID = os.getenv("DEVICE_ID", "")
+ALLOWED_DEVICE_IDS = {d.strip() for d in os.getenv("ALLOWED_DEVICE_IDS", "").split(",") if d.strip()}
 DATASET_PATH = os.getenv("DATASET_PATH", "data/iot_telemetry_data.csv")
 
 DATA_FILE = Path(DATASET_PATH)
@@ -115,9 +116,13 @@ def replay_sensor_data():
 
         print("Starting IoT sensor simulation...\n")
 
-        for reading_number, row in enumerate(reader, start=1):
+        reading_number = 0
+        for row in reader:
 
             sensor_message = create_sensor_message(row)
+            if ALLOWED_DEVICE_IDS and sensor_message["device"] not in ALLOWED_DEVICE_IDS:
+                continue
+            reading_number += 1
             current_timestamp = sensor_message["ts"]
 
             if previous_timestamp is not None:

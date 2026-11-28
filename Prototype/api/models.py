@@ -76,3 +76,8 @@ class BuildingJoin(BaseModel):
 
 class MembershipDecision(BaseModel):
     status: Literal["approved", "rejected"]
+
+
+class DeviceRegister(BaseModel):
+    """Request to register a device to a building."""
+    device_id: str = Field(min_length=1, max_length=100)

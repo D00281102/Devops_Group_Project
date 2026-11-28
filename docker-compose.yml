@@ -94,9 +94,9 @@ services:
       KAFKA_COMMAND_TOPIC: actuator-commands
       MQTT_BROKER: mosquitto
       MQTT_PORT: "1883"
-      DB_HOST: iot-postgres
+      DB_HOST: control-db
       DB_PORT: "5432"
-      DB_NAME: ${DB_NAME:-postgres}
+      DB_NAME: control_settings_db
       DB_USER: ${DB_USER:-postgres}
       DB_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in your local .env file}
       CONTROL_DB_HOST: control-db
@@ -138,6 +138,7 @@ services:
       MQTT_BROKER: mosquitto
       MQTT_PORT: "1883"
       BUILDING_ID: "1"
+      DEVICE_ID: "test-sensor-a"
       DATASET_PATH: data/iot_telemetry_data.csv
     depends_on:
       mosquitto:
@@ -149,6 +150,7 @@ services:
       MQTT_BROKER: mosquitto
       MQTT_PORT: "1883"
       BUILDING_ID: "2"
+      DEVICE_ID: "test-sensor-b"
       DATASET_PATH: data/building_2.csv
     depends_on:
       mosquitto:
@@ -174,9 +176,9 @@ services:
     ports:
       - "8000:8000"
     environment:
-      DB_HOST: host.docker.internal
+      DB_HOST: control-db
       DB_PORT: "${DB_PORT:-5432}"
-      DB_NAME: ${DB_NAME:-postgres}
+      DB_NAME: control_settings_db
       DB_USER: ${DB_USER:-postgres}
       DB_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in your local .env file}
       CONTROL_DB_HOST: control-db
@@ -185,11 +187,11 @@ services:
       CONTROL_DB_USER: ${CONTROL_DB_USER:-postgres}
       CONTROL_DB_PASSWORD: ${CONTROL_DB_PASSWORD:?Set CONTROL_DB_PASSWORD in your local .env file}
 
-      AUTH_DB_HOST: ${AUTH_DB_HOST:?Set AUTH_DB_HOST in your local .env file}
-      AUTH_DB_PORT: ${AUTH_DB_PORT:-5436}
-      AUTH_DB_NAME: ${AUTH_DB_NAME:-scrum108_test_db}
-      AUTH_DB_USER: ${AUTH_DB_USER:-postgres}
-      AUTH_DB_PASSWORD: ${AUTH_DB_PASSWORD:?Set AUTH_DB_PASSWORD in your local .env file}
+      AUTH_DB_HOST: control-db
+      AUTH_DB_PORT: "5432"
+      AUTH_DB_NAME: control_settings_db
+      AUTH_DB_USER: ${CONTROL_DB_USER:-postgres}
+      AUTH_DB_PASSWORD: ${CONTROL_DB_PASSWORD:?Set CONTROL_DB_PASSWORD in your local .env file}
       AUTH_SECRET_KEY: ${AUTH_SECRET_KEY:?Set AUTH_SECRET_KEY in your local .env file}
     depends_on:
       control-db:
@@ -208,9 +210,9 @@ services:
       KAFKA_TOPIC: sensor-telemetry
       KAFKA_GROUP_ID: telemetry-postgres-writer
       KAFKA_MAX_MESSAGES: "0"
-      DB_HOST: host.docker.internal
+      DB_HOST: control-db
       DB_PORT: "${DB_PORT:-5432}"
-      DB_NAME: ${DB_NAME:-postgres}
+      DB_NAME: control_settings_db
       DB_USER: ${DB_USER:-postgres}
       DB_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in your local .env file}
     depends_on:
@@ -225,6 +227,7 @@ services:
     volumes:
       - ./Prototype/control_settings_docker.sql:/docker-entrypoint-initdb.d/001_control_settings.sql:ro
       - ./Prototype/migrations/002_combined_control_db_schema.sql:/docker-entrypoint-initdb.d/002_combined_control_db_schema.sql:ro
+      - ./Prototype/migrations/003_iot_telemetry_data.sql:/docker-entrypoint-initdb.d/003_iot_telemetry_data.sql:ro
       - controldb-data:/var/lib/postgresql/data
     environment:
       POSTGRES_DB: control_settings_db
