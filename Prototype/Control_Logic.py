@@ -266,12 +266,40 @@ def on_message(client, userdata, message):
         print(json.dumps(sensor_data, indent=4))
 
 
-        # Find which building sent this sensor reading.
-        building_id = get_building_id(sensor_data.get("device"))
+        # Validate the incoming telemetry object.
+        if not isinstance(sensor_data, dict):
+            print("Invalid telemetry object. Skipping control decisions.")
+            return
+
+        device_id = sensor_data.get("device")
+
+        if not isinstance(device_id, str) or not device_id.strip():
+            print("Invalid device ID. Skipping control decisions.")
+            return
+
+        # Resolve the registered building from PostgreSQL.
+        building_id = get_building_id(device_id)
 
         if building_id is None:
             print("Unknown sensor device. Skipping control decisions.")
             return
+
+        # Reject conflicting or invalid building identifiers.
+        if "building_id" in sensor_data:
+            supplied_building_id = sensor_data["building_id"]
+
+            if (
+                type(supplied_building_id) is not int
+                or supplied_building_id != building_id
+            ):
+                print(
+                    f"Conflicting building ID: "
+                    f"device={device_id}, "
+                    f"expected={building_id}, "
+                    f"received={supplied_building_id}. "
+                    f"Skipping control decisions."
+                )
+                return
 
         # Apply the settings for this building.
         settings = get_control_settings(building_id)

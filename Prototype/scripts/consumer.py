@@ -39,6 +39,52 @@ def convert_boolean(value, field):
     )
 
 
+def validate_building_mapping(cur, data):
+    """Validate telemetry against the registered device mapping."""
+
+    device_id = data.get("device")
+
+    if not isinstance(device_id, str) or not device_id.strip():
+        raise ValueError("Invalid device ID")
+
+    cur.execute(
+        """
+        SELECT building_id
+        FROM building_devices
+        WHERE device_id = %s
+        FOR SHARE
+        """,
+        (device_id,)
+    )
+
+    row = cur.fetchone()
+
+    if row is None:
+        raise ValueError(
+            f"Unregistered device: {device_id}"
+        )
+
+    registered_building_id = row[0]
+
+    # Older telemetry may not contain a building ID.
+    # In that case, use the registered database mapping.
+    if "building_id" in data:
+        supplied_building_id = data["building_id"]
+
+        if (
+            type(supplied_building_id) is not int
+            or supplied_building_id != registered_building_id
+        ):
+            raise ValueError(
+                f"Conflicting building ID: "
+                f"device={device_id}, "
+                f"expected={registered_building_id}, "
+                f"received={supplied_building_id}"
+            )
+
+    return registered_building_id
+
+
 def main():
     print("Starting Kafka to PostgreSQL consumer...")
     print("Kafka topic:", KAFKA_TOPIC)
@@ -89,6 +135,11 @@ def main():
                         commit_message(consumer, message)
                         continue
 
+                    if not isinstance(data, dict):
+                        print("Skipping message: expected a JSON object")
+                        commit_message(consumer, message)
+                        continue
+
                     missing = [
                         field for field in REQUIRED_FIELDS
                         if field not in data
@@ -108,6 +159,18 @@ def main():
                         continue
 
                     with conn.cursor() as cur:
+
+                        # Validate device and building isolation.
+                        try:
+                            building_id = validate_building_mapping(
+                                cur, data
+                            )
+                        except ValueError as e:
+                            print(f"Skipping telemetry: {e}")
+                            conn.rollback()
+                            commit_message(consumer, message)
+                            continue
+
                         cur.execute(
                             """
                             INSERT INTO iot_telemetry_data
@@ -136,7 +199,7 @@ def main():
 
                     print(
                         f"Inserted telemetry record {processed}: "
-                        f"{data['device']}"
+                        f"{data['device']} | Building {building_id}"
                     )
 
     finally:
