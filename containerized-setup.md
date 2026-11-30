@@ -811,6 +811,66 @@ kubectl kustomize .\k8s | `
 
 This kind deployment is for local development. Kafka uses ephemeral storage, MQTT allows anonymous access, and Headlamp uses broad local-cluster permissions. These settings require hardening before production use.
 
+## Centralised application configuration and secrets
+
+The development ConfigMap is defined in `k8s/app-config.yaml`. It contains non-sensitive database endpoints and names, Kafka and MQTT settings, and service options. Workloads consume this shared configuration through `envFrom.configMapRef`.
+
+Database passwords and the JWT signing key are not stored in Kubernetes manifests. The tracked `k8s/secrets.env.example` contains placeholders only. Create the local, ignored credentials file and replace every placeholder with the appropriate value obtained through your approved secure channel:
+
+```powershell
+Copy-Item .\k8s\secrets.env.example .\k8s\secrets.env
+notepad .\k8s\secrets.env
+```
+
+The local file is excluded by `.gitignore`. Do not paste credentials into chat, screenshots, manifests, or Git. Create or update the Kubernetes Secret without printing its values:
+
+```powershell
+kubectl create secret generic iot-app-secrets `
+  --namespace devops `
+  --from-env-file=.\k8s\secrets.env `
+  --dry-run=client -o yaml |
+  kubectl apply -f - --context kind-devops
+```
+
+Create this Secret before applying the development Kustomize bundle. When migrating from the previous `control-api-env` Secret, retain it until the new deployments have rolled out successfully.
+
+The `k8s-prod/` Kustomize overlay applies Docker Hub images and a separate production ConfigMap patch. Replace all `REPLACE_WITH_PRODUCTION_*` values in `k8s-prod/app-config-patch.yaml` with the production database endpoints, database names, and database usernames before deploying. Apply this overlay to the production Kubernetes context—not the kind development context—and provision a separate `iot-app-secrets` Secret there using the approved production secret-management process. Never copy development credentials into production.
+
+Before production, coordinate database credential rotation with the database administrator. Rotate the database credentials at the database, update the corresponding entries in the secure secret source, apply the new Kubernetes Secret, and restart affected workloads. Do not rotate credentials on a shared database without an approved maintenance plan.
+
+API, control-worker, and telemetry-consumer startup validates required settings and reports missing environment variable names without showing their values. If a ConfigMap or required Secret key is absent, Kubernetes will also show a configuration error on the affected pod:
+
+```powershell
+kubectl get pods --namespace devops --context kind-devops
+kubectl describe pod <pod-name> --namespace devops --context kind-devops
+kubectl logs deployment/control-api --namespace devops --context kind-devops
+```
+
+The Secret contains only credential fields; workloads receive only the Secret keys they require. Check Secret metadata without displaying values:
+
+```powershell
+kubectl describe secret iot-app-secrets --namespace devops --context kind-devops
+```
+
+### Deploy the development configuration
+
+Before applying updated manifests, remove completed one-off Jobs whose pod templates have changed:
+
+```powershell
+kubectl delete job kafka-topics mqtt-source-connector sensor-simulator postgres-schema `
+  --namespace devops --context kind-devops --ignore-not-found
+kubectl apply -k .\k8s --context kind-devops
+kubectl rollout status deployment/control-api --namespace devops --context kind-devops
+kubectl rollout status deployment/control-logic --namespace devops --context kind-devops
+kubectl rollout status deployment/telemetry-consumer --namespace devops --context kind-devops
+```
+
+After confirming the new pods are healthy and no workloads use the old Secret, remove it:
+
+```powershell
+kubectl delete secret control-api-env --namespace devops --context kind-devops
+```
+
 ## Build and publish application images to Docker Hub
 
 The GitHub Actions workflow at `.github/workflows/publish-images.yml` builds the API, sensor, actuator, control logic, Kafka/MQTT bridge, Kafka Connect, and dashboard images. Pull requests build images without publishing them. Pushes to `main` and version tags beginning with `v` publish images to Docker Hub with commit-SHA tags; the default branch also receives the `latest` tag.
@@ -834,7 +894,7 @@ kubectl kustomize .\k8s-dockerhub
 The `k8s-dockerhub/kustomization.yaml` overlay rewrites the project image names to `docker.io/daniils06/*`. It currently selects `latest` for a simple smoke test; for a repeatable deployment, replace those tags with the matching `sha-<commit>` tags from the successful workflow run. When switching an existing cluster from the local-image configuration, delete the completed one-off Jobs first because Kubernetes does not allow changing their pod templates:
 
 ```powershell
-kubectl delete job sensor-simulator kafka-topics mqtt-source-connector `
+kubectl delete job sensor-simulator kafka-topics mqtt-source-connector postgres-schema `
   --namespace devops --context kind-devops
 ```
 
