@@ -16,6 +16,13 @@ router = APIRouter(prefix="/auth", tags=["Authentication"])
 
 password_hash = PasswordHash.recommended()
 security = HTTPBearer()
+AUTH_SECRET_KEY = os.getenv("AUTH_SECRET_KEY")
+
+if not AUTH_SECRET_KEY:
+    raise RuntimeError(
+        "Missing required authentication configuration: AUTH_SECRET_KEY. "
+        "Set it as an environment variable or in Prototype/.env."
+    )
 
 # User registration details
 class RegisterRequest(BaseModel):
@@ -53,11 +60,6 @@ def verify_password(password: str, hashed_password: str) -> bool:
 
 # Create a JWT token
 def create_access_token(user_id: int) -> str:
-    secret_key = os.getenv("AUTH_SECRET_KEY")
-
-    if not secret_key:
-        raise RuntimeError("AUTH_SECRET_KEY is missing")
-
     expiry = datetime.now(timezone.utc) + timedelta(minutes=30)
 
     payload = {
@@ -65,23 +67,18 @@ def create_access_token(user_id: int) -> str:
         "exp": expiry
     }
 
-    return jwt.encode(payload, secret_key, algorithm="HS256")
+    return jwt.encode(payload, AUTH_SECRET_KEY, algorithm="HS256")
 
 # Verify JWT token and identify the logged-in user
 def get_current_user(
     credentials: HTTPAuthorizationCredentials = Depends(security)
 ):
-    secret_key = os.getenv("AUTH_SECRET_KEY")
-
-    if not secret_key:
-        raise RuntimeError("AUTH_SECRET_KEY is missing")
-
     token = credentials.credentials
 
     try:
         payload = jwt.decode(
             token,
-            secret_key,
+            AUTH_SECRET_KEY,
             algorithms=["HS256"]
         )
 
