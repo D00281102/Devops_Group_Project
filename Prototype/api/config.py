@@ -6,14 +6,33 @@ from dotenv import load_dotenv
 env_path = Path(__file__).resolve().parent.parent / ".env"
 load_dotenv(dotenv_path=env_path)
 
-DB_HOST = os.getenv("DB_HOST", "localhost")
-DB_PORT = int(os.getenv("DB_PORT", 5434))
-DB_NAME = os.getenv("DB_NAME", "postgres")
-DB_USER = os.getenv("DB_USER", "postgres")
-DB_PASSWORD = os.getenv("DB_PASSWORD")
+REQUIRED_DATABASE_SETTINGS = (
+    "DB_HOST",
+    "DB_PORT",
+    "DB_NAME",
+    "DB_USER",
+    "DB_PASSWORD",
+)
 
-if not DB_PASSWORD:
-    raise RuntimeError("DB_PASSWORD is missing from Prototype/.env")
+missing_settings = [
+    setting for setting in REQUIRED_DATABASE_SETTINGS
+    if not os.getenv(setting)
+]
 
-#Full connection string that psycopg will use
+if missing_settings:
+    raise RuntimeError(
+        "Missing required database configuration: "
+        + ", ".join(missing_settings)
+        + ". Set these as environment variables or in Prototype/.env."
+    )
+
+DB_HOST = os.environ["DB_HOST"]
+try:
+    DB_PORT = int(os.environ["DB_PORT"])
+except ValueError as exc:
+    raise RuntimeError("DB_PORT must be an integer.") from exc
+DB_NAME = os.environ["DB_NAME"]
+DB_USER = os.environ["DB_USER"]
+DB_PASSWORD = os.environ["DB_PASSWORD"]
+
 DATABASE_URL = f"postgresql://{DB_USER}:{DB_PASSWORD}@{DB_HOST}:{DB_PORT}/{DB_NAME}"
