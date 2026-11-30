@@ -17,11 +17,9 @@ spec:
         - name: sensor-simulator
           image: iot-sensor-simulator:local
           imagePullPolicy: IfNotPresent
-          env:
-            - name: MQTT_BROKER
-              value: mosquitto
-            - name: MQTT_PORT
-              value: "1883"
+          envFrom:
+            - configMapRef:
+                name: iot-app-config
           resources:
             requests:
               cpu: 50m
@@ -51,13 +49,9 @@ spec:
         - name: actuator-simulator
           image: iot-actuator-simulator:local
           imagePullPolicy: IfNotPresent
-          env:
-            - name: MQTT_BROKER
-              value: mosquitto
-            - name: MQTT_PORT
-              value: "1883"
-            - name: BUILDING_ID
-              value: "1"
+          envFrom:
+            - configMapRef:
+                name: iot-app-config
           resources:
             requests:
               cpu: 50m
