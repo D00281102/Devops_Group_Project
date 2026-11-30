@@ -4,6 +4,7 @@ resources:
   - namespaces.yaml
   - headlamp.yaml
   - control-api.yaml
+  - control-dashboard.yaml
   - postgres-schema.yaml
   - mosquitto.yaml
   - kafka.yaml
