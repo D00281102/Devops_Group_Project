@@ -21,47 +21,19 @@ spec:
           image: iot-control-logic:local
           imagePullPolicy: IfNotPresent
           envFrom:
-            - secretRef:
-                name: control-api-env
+            - configMapRef:
+                name: iot-app-config
           env:
-            - name: PYTHONUNBUFFERED
-              value: "1"
-            - name: KAFKA_BOOTSTRAP_SERVERS
-              value: kafka:9093
-            - name: KAFKA_TOPIC
-              value: sensor-telemetry
-            - name: KAFKA_COMMAND_TOPIC
-              value: actuator-commands
-            - name: MQTT_BROKER
-              value: mosquitto
-            - name: MQTT_PORT
-              value: "1883"
-            - name: DB_HOST
-              value: host.docker.internal
-            - name: DB_PORT
-              value: "5434"
-            - name: CONTROL_DB_HOST
-              value: host.docker.internal
-            - name: CONTROL_DB_PORT
-              value: "5434"
-            - name: CONTROL_DB_NAME
-              value: postgres
-            - name: CONTROL_DB_USER
+            - name: DB_PASSWORD
               valueFrom:
                 secretKeyRef:
-                  name: control-api-env
-                  key: DB_USER
+                  name: iot-app-secrets
+                  key: DB_PASSWORD
             - name: CONTROL_DB_PASSWORD
               valueFrom:
                 secretKeyRef:
-                  name: control-api-env
-                  key: DB_PASSWORD
-            - name: AUTH_DB_HOST
-              value: host.docker.internal
-            - name: AUTH_DB_PORT
-              value: "5434"
-            - name: PROCESS_HISTORICAL_TELEMETRY
-              value: "false"
+                  name: iot-app-secrets
+                  key: CONTROL_DB_PASSWORD
           resources:
             requests:
               cpu: 100m
