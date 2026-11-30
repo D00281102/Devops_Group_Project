@@ -15,6 +15,17 @@ spec:
       labels:
         app.kubernetes.io/name: kafka-connect
     spec:
+      initContainers:
+        - name: prepare-kafka-connect-topics
+          image: iot-control-api:local
+          imagePullPolicy: IfNotPresent
+          command:
+            - python
+            - -u
+            - scripts/init_kafka_topics.py
+          envFrom:
+            - configMapRef:
+                name: iot-app-config
       containers:
         - name: kafka-connect
           image: iot-kafka-connect:local
@@ -22,37 +33,9 @@ spec:
           ports:
             - name: rest
               containerPort: 8083
-          env:
-            - name: CONNECT_BOOTSTRAP_SERVERS
-              value: kafka:9093
-            - name: CONNECT_REST_PORT
-              value: "8083"
-            - name: CONNECT_REST_ADVERTISED_HOST_NAME
-              value: kafka-connect
-            - name: CONNECT_GROUP_ID
-              value: connect-cluster
-            - name: CONNECT_CONFIG_STORAGE_TOPIC
-              value: connect-configs
-            - name: CONNECT_CONFIG_STORAGE_REPLICATION_FACTOR
-              value: "1"
-            - name: CONNECT_OFFSET_STORAGE_TOPIC
-              value: connect-offsets
-            - name: CONNECT_OFFSET_STORAGE_REPLICATION_FACTOR
-              value: "1"
-            - name: CONNECT_STATUS_STORAGE_TOPIC
-              value: connect-status
-            - name: CONNECT_STATUS_STORAGE_REPLICATION_FACTOR
-              value: "1"
-            - name: CONNECT_KEY_CONVERTER
-              value: org.apache.kafka.connect.storage.StringConverter
-            - name: CONNECT_VALUE_CONVERTER
-              value: org.apache.kafka.connect.converters.ByteArrayConverter
-            - name: CONNECT_INTERNAL_KEY_CONVERTER
-              value: org.apache.kafka.connect.json.JsonConverter
-            - name: CONNECT_INTERNAL_VALUE_CONVERTER
-              value: org.apache.kafka.connect.json.JsonConverter
-            - name: CONNECT_PLUGIN_PATH
-              value: /usr/share/java,/usr/share/confluent-hub-components
+          envFrom:
+            - configMapRef:
+                name: iot-app-config
           readinessProbe:
             httpGet:
               path: /

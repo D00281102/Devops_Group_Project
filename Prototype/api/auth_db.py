@@ -9,28 +9,28 @@ from dotenv import load_dotenv
 env_path = Path(__file__).resolve().parent.parent / ".env"
 load_dotenv(dotenv_path=env_path)
 
+REQUIRED_AUTH_DB_SETTINGS = (
+    "AUTH_DB_HOST",
+    "AUTH_DB_PORT",
+    "AUTH_DB_NAME",
+    "AUTH_DB_USER",
+    "AUTH_DB_PASSWORD",
+)
+missing_settings = [
+    setting for setting in REQUIRED_AUTH_DB_SETTINGS
+    if not os.getenv(setting)
+]
+
+if missing_settings:
+    raise RuntimeError(
+        "Missing required authentication database configuration: "
+        + ", ".join(missing_settings)
+        + ". Set these as environment variables or in Prototype/.env."
+    )
+
 
 def get_auth_connection():
     """Connect to the authentication database."""
-
-    required_settings = [
-        "AUTH_DB_HOST",
-        "AUTH_DB_PORT",
-        "AUTH_DB_NAME",
-        "AUTH_DB_USER",
-        "AUTH_DB_PASSWORD",
-    ]
-
-    missing = [
-        setting for setting in required_settings
-        if not os.getenv(setting)
-    ]
-
-    if missing:
-        raise RuntimeError(
-            "Missing authentication database settings: "
-            + ", ".join(missing)
-        )
 
     return psycopg.connect(
         host=os.getenv("AUTH_DB_HOST"),

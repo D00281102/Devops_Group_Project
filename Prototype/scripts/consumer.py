@@ -86,6 +86,28 @@ def validate_building_mapping(cur, data):
 
 
 def main():
+    required_settings = (
+        "DB_HOST",
+        "DB_PORT",
+        "DB_NAME",
+        "DB_USER",
+        "DB_PASSWORD",
+        "KAFKA_BOOTSTRAP_SERVERS",
+        "KAFKA_TOPIC",
+    )
+    missing_settings = [
+        setting for setting in required_settings
+        if not os.getenv(setting)
+    ]
+
+    if missing_settings:
+        raise RuntimeError(
+            "Missing required telemetry consumer configuration: "
+            + ", ".join(missing_settings)
+            + ". Provide these through Kubernetes ConfigMaps and Secrets "
+            "or the process environment."
+        )
+
     print("Starting Kafka to PostgreSQL consumer...")
     print("Kafka topic:", KAFKA_TOPIC)
     print("Consumer group:", KAFKA_GROUP_ID)

@@ -23,23 +23,29 @@ spec:
             - name: http
               containerPort: 8000
           envFrom:
-            - secretRef:
-                name: control-api-env
+            - configMapRef:
+                name: iot-app-config
           env:
-            - name: DB_HOST
-              value: host.docker.internal
-            - name: DB_PORT
-              value: "5434"
-            - name: CONTROL_DB_HOST
-              value: host.docker.internal
-            - name: CONTROL_DB_PORT
-              value: "5434"
-            - name: CONTROL_DB_NAME
-              value: postgres
-            - name: AUTH_DB_HOST
-              value: host.docker.internal
-            - name: AUTH_DB_PORT
-              value: "5434"
+            - name: DB_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: iot-app-secrets
+                  key: DB_PASSWORD
+            - name: CONTROL_DB_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: iot-app-secrets
+                  key: CONTROL_DB_PASSWORD
+            - name: AUTH_DB_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: iot-app-secrets
+                  key: AUTH_DB_PASSWORD
+            - name: AUTH_SECRET_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: iot-app-secrets
+                  key: AUTH_SECRET_KEY
           readinessProbe:
             httpGet:
               path: /
