@@ -811,6 +811,39 @@ kubectl kustomize .\k8s | `
 
 This kind deployment is for local development. Kafka uses ephemeral storage, MQTT allows anonymous access, and Headlamp uses broad local-cluster permissions. These settings require hardening before production use.
 
+## Build and publish application images to Docker Hub
+
+The GitHub Actions workflow at `.github/workflows/publish-images.yml` builds the API, sensor, actuator, control logic, Kafka/MQTT bridge, Kafka Connect, and dashboard images. Pull requests build images without publishing them. Pushes to `main` and version tags beginning with `v` publish images to Docker Hub with commit-SHA tags; the default branch also receives the `latest` tag.
+
+Before enabling publishing:
+
+1. Create a Docker Hub access token with read and write permissions.
+2. In the GitHub repository, open **Settings → Secrets and variables → Actions** and add the token as the repository secret `DOCKERHUB_TOKEN`.
+3. Ensure the corresponding Docker Hub image repositories are public, as intended for this project.
+
+Do not commit the access token or add it to a workflow file. The workflow publishes under the `daniils06` Docker Hub namespace.
+
+The Prototype Docker build context excludes the local `data/` directory and environment files. The sensor image uses the small synthetic fixture at `Prototype/simulator_samples/public_sensor_readings.csv`; it does not package the local telemetry dataset.
+
+After the workflow successfully publishes images, render the Docker Hub Kubernetes configuration with:
+
+```powershell
+kubectl kustomize .\k8s-dockerhub
+```
+
+The `k8s-dockerhub/kustomization.yaml` overlay rewrites the project image names to `docker.io/daniils06/*`. It currently selects `latest` for a simple smoke test; for a repeatable deployment, replace those tags with the matching `sha-<commit>` tags from the successful workflow run. When switching an existing cluster from the local-image configuration, delete the completed one-off Jobs first because Kubernetes does not allow changing their pod templates:
+
+```powershell
+kubectl delete job sensor-simulator kafka-topics mqtt-source-connector `
+  --namespace devops --context kind-devops
+```
+
+Apply the overlay only after all referenced images have been published and the required Kubernetes Secrets exist:
+
+```powershell
+kubectl apply -k .\k8s-dockerhub --context kind-devops
+```
+
 # SCRUM-122 — Multi-Building Control Isolation Test Evidence
 
 **Test date:** 2 November 2026. **Branch:** `liam/multi-building-control`. **Code under test:** `Prototype/Control_Logic.py`. **Method:** in-process Python tests using mocked PostgreSQL connections, MQTT clients and building mappings. These were *mocked isolation tests*, not a live end-to-end deployment test.

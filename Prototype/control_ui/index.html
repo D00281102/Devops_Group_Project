@@ -1003,7 +1003,7 @@
 
                     <p class="hint">
                         Settings are retrieved from and saved through the API.
-                        Open <a href="http://127.0.0.1:8000/docs" target="_blank"
+                        Open <a href="/api/docs" target="_blank"
                         rel="noopener noreferrer">API documentation</a> to test endpoints.
                     </p>
                 </section>
@@ -1114,7 +1114,7 @@ const showLoginButton = document.getElementById("show-login");
 const currentUserName = document.getElementById("current-user-name");
 const currentUserEmail = document.getElementById("current-user-email");
 
-const API_BASE_URL = "http://127.0.0.1:8000";
+const API_BASE_URL = "/api";
 const API_URL = API_BASE_URL + "/control-settings";
 const buildingSelect = document.getElementById("building-select");
 let selectedBuildingId = null;

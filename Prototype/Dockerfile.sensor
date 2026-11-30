@@ -8,4 +8,6 @@ RUN pip install --no-cache-dir --default-timeout=300 --retries=10 -r requirement
 
 COPY . .
 
+ENV DATASET_PATH=simulator_samples/public_sensor_readings.csv
+
 CMD ["python", "Data_Sensor.py"]
