@@ -6,17 +6,21 @@ metadata:
 data:
   schema.sql: |
     CREATE TABLE IF NOT EXISTS iot_telemetry_data (
-        records SERIAL PRIMARY KEY,
-        ts DOUBLE PRECISION NOT NULL,
-        device VARCHAR(100) NOT NULL,
-        co DOUBLE PRECISION NOT NULL,
-        humidity DOUBLE PRECISION NOT NULL,
-        light BOOLEAN NOT NULL,
-        lpg DOUBLE PRECISION NOT NULL,
-        motion BOOLEAN NOT NULL,
-        smoke DOUBLE PRECISION NOT NULL,
-        temp DOUBLE PRECISION NOT NULL
-    );
+    records SERIAL PRIMARY KEY,
+    ts DOUBLE PRECISION NOT NULL,
+    device VARCHAR(100) NOT NULL,
+    building_id INTEGER,
+    co DOUBLE PRECISION NOT NULL,
+    humidity DOUBLE PRECISION NOT NULL,
+    light BOOLEAN NOT NULL,
+    lpg DOUBLE PRECISION NOT NULL,
+    motion BOOLEAN NOT NULL,
+    smoke DOUBLE PRECISION NOT NULL,
+    temp DOUBLE PRECISION NOT NULL
+);
+
+ALTER TABLE iot_telemetry_data
+ADD COLUMN IF NOT EXISTS building_id INTEGER;
 
     CREATE TABLE IF NOT EXISTS control_settings (
         id SERIAL PRIMARY KEY,

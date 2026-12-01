@@ -68,9 +68,9 @@
                       "spec": {
                         "dataset": "postgres",
                         "editorMode": "code",
-                        "format": "table",
+                        "format": "time_series",
                         "rawQuery": true,
-                        "rawSql": "SELECT\r\n  to_timestamp(ts) AS \"time\",\r\n  temp\r\nFROM (\r\n    SELECT ts, temp\r\n    FROM iot_telemetry_data\r\n    ORDER BY ts DESC\r\n    LIMIT 100\r\n) AS latest\r\nORDER BY ts ASC;",
+                        "rawSql": "SELECT\n    to_timestamp(t.ts) AS \"time\",\n    t.temp AS \"temp\",\n    CONCAT(\u0027Building \u0027, t.building_id) AS metric\nFROM iot_telemetry_data t\nWHERE t.building_id IS NOT NULL\nAND $__unixEpochFilter(t.ts)\nORDER BY t.ts ASC;",
                         "sql": {
                           "columns": [
                             {
@@ -200,9 +200,9 @@
                       "spec": {
                         "dataset": "postgres",
                         "editorMode": "code",
-                        "format": "table",
+                        "format": "time_series",
                         "rawQuery": true,
-                        "rawSql": "SELECT\r\n  to_timestamp(ts) AS \"time\",\r\n  humidity\r\nFROM (\r\n    SELECT ts, humidity\r\n    FROM iot_telemetry_data\r\n    ORDER BY ts DESC\r\n    LIMIT 100\r\n) AS latest\r\nORDER BY ts ASC;",
+                        "rawSql": "SELECT\n    to_timestamp(t.ts) AS \"time\",\n    t.humidity AS \"humidity\",\n    CONCAT(\u0027Building \u0027, t.building_id) AS metric\nFROM iot_telemetry_data t\nWHERE t.building_id IS NOT NULL\nAND $__unixEpochFilter(t.ts)\nORDER BY t.ts ASC;",
                         "sql": {
                           "columns": [
                             {
@@ -332,9 +332,9 @@
                       "spec": {
                         "dataset": "postgres",
                         "editorMode": "code",
-                        "format": "table",
+                        "format": "time_series",
                         "rawQuery": true,
-                        "rawSql": "SELECT\r\n  to_timestamp(ts) AS \"time\",\r\n  co\r\nFROM (\r\n    SELECT ts, co\r\n    FROM iot_telemetry_data\r\n    ORDER BY ts DESC\r\n    LIMIT 100\r\n) AS latest\r\nORDER BY ts ASC;",
+                        "rawSql": "SELECT\n    to_timestamp(t.ts) AS \"time\",\n    t.co AS \"co\",\n    CONCAT(\u0027Building \u0027, t.building_id) AS metric\nFROM iot_telemetry_data t\nWHERE t.building_id IS NOT NULL\nAND $__unixEpochFilter(t.ts)\nORDER BY t.ts ASC;",
                         "sql": {
                           "columns": [
                             {
@@ -464,9 +464,9 @@
                       "spec": {
                         "dataset": "postgres",
                         "editorMode": "code",
-                        "format": "table",
+                        "format": "time_series",
                         "rawQuery": true,
-                        "rawSql": "SELECT\r\n  to_timestamp(ts) AS \"time\",\r\n  lpg\r\nFROM (\r\n    SELECT ts, lpg\r\n    FROM iot_telemetry_data\r\n    ORDER BY ts DESC\r\n    LIMIT 100\r\n) AS latest\r\nORDER BY ts ASC;",
+                        "rawSql": "SELECT\n    to_timestamp(t.ts) AS \"time\",\n    t.lpg AS \"lpg\",\n    CONCAT(\u0027Building \u0027, t.building_id) AS metric\nFROM iot_telemetry_data t\nWHERE t.building_id IS NOT NULL\nAND $__unixEpochFilter(t.ts)\nORDER BY t.ts ASC;",
                         "sql": {
                           "columns": [
                             {
@@ -596,9 +596,9 @@
                       "spec": {
                         "dataset": "postgres",
                         "editorMode": "code",
-                        "format": "table",
+                        "format": "time_series",
                         "rawQuery": true,
-                        "rawSql": "SELECT\r\n  to_timestamp(ts) AS \"time\",\r\n  smoke\r\nFROM (\r\n    SELECT ts, smoke\r\n    FROM iot_telemetry_data\r\n    ORDER BY ts DESC\r\n    LIMIT 100\r\n) AS latest\r\nORDER BY ts ASC;",
+                        "rawSql": "SELECT\n    to_timestamp(t.ts) AS \"time\",\n    t.smoke AS \"smoke\",\n    CONCAT(\u0027Building \u0027, t.building_id) AS metric\nFROM iot_telemetry_data t\nWHERE t.building_id IS NOT NULL\nAND $__unixEpochFilter(t.ts)\nORDER BY t.ts ASC;",
                         "sql": {
                           "columns": [
                             {
