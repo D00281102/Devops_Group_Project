@@ -17,24 +17,28 @@ spec:
         - name: register-connector
           image: iot-control-api:local
           imagePullPolicy: IfNotPresent
+          envFrom:
+            - configMapRef:
+                name: iot-app-config
           command:
             - python
             - -c
             - >-
+              import os;
               import requests;
-              connect_url = "http://kafka-connect:8083";
+              connect_url = os.environ["MQTT_SOURCE_CONNECT_URL"];
               connector_url = connect_url + "/connectors";
               payload = {
-              "name": "mqtt-source",
+              "name": os.environ["MQTT_SOURCE_CONNECTOR_NAME"],
               "config": {
-              "connector.class": "io.confluent.connect.mqtt.MqttSourceConnector",
-              "tasks.max": "1",
-              "mqtt.server.uri": "tcp://mosquitto:1883",
-              "mqtt.topics": "sensors/telemetry",
-              "mqtt.qos": "0",
-              "kafka.topic": "sensor-telemetry",
-              "confluent.topic.bootstrap.servers": "kafka:9093",
-              "confluent.topic.replication.factor": "1",
+              "connector.class": os.environ["MQTT_SOURCE_CONNECTOR_CLASS"],
+              "tasks.max": os.environ["MQTT_SOURCE_TASKS_MAX"],
+              "mqtt.server.uri": "tcp://" + os.environ["MQTT_BROKER"] + ":" + os.environ["MQTT_PORT"],
+              "mqtt.topics": os.environ["MQTT_TOPIC"],
+              "mqtt.qos": os.environ["MQTT_SOURCE_QOS"],
+              "kafka.topic": os.environ["KAFKA_TOPIC"],
+              "confluent.topic.bootstrap.servers": os.environ["KAFKA_BOOTSTRAP_SERVERS"],
+              "confluent.topic.replication.factor": os.environ["KAFKA_INTERNAL_TOPIC_REPLICATION_FACTOR"],
               "key.converter": "org.apache.kafka.connect.storage.StringConverter",
               "value.converter": "org.apache.kafka.connect.converters.ByteArrayConverter"
               }};

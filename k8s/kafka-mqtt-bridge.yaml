@@ -15,21 +15,14 @@ spec:
       labels:
         app.kubernetes.io/name: kafka-mqtt-bridge
     spec:
+      restartPolicy: Always
       containers:
         - name: kafka-mqtt-bridge
           image: iot-kafka-mqtt-bridge:local
           imagePullPolicy: IfNotPresent
-          env:
-            - name: PYTHONUNBUFFERED
-              value: "1"
-            - name: KAFKA_BOOTSTRAP_SERVERS
-              value: kafka:9093
-            - name: KAFKA_COMMAND_TOPIC
-              value: actuator-commands
-            - name: MQTT_BROKER
-              value: mosquitto
-            - name: MQTT_PORT
-              value: "1883"
+          envFrom:
+            - configMapRef:
+                name: iot-app-config
           resources:
             requests:
               cpu: 100m

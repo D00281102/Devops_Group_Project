@@ -15,6 +15,7 @@ spec:
       labels:
         app.kubernetes.io/name: telemetry-consumer
     spec:
+      restartPolicy: Always
       containers:
         - name: telemetry-consumer
           image: iot-control-api:local
@@ -24,21 +25,14 @@ spec:
             - -u
             - scripts/consumer.py
           envFrom:
-            - secretRef:
-                name: control-api-env
+            - configMapRef:
+                name: iot-app-config
           env:
-            - name: KAFKA_BOOTSTRAP_SERVERS
-              value: kafka:9093
-            - name: KAFKA_TOPIC
-              value: sensor-telemetry
-            - name: KAFKA_GROUP_ID
-              value: telemetry-postgres-writer
-            - name: KAFKA_MAX_MESSAGES
-              value: "0"
-            - name: DB_HOST
-              value: host.docker.internal
-            - name: DB_PORT
-              value: "5434"
+            - name: DB_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: iot-app-secrets
+                  key: DB_PASSWORD
           resources:
             requests:
               cpu: 100m

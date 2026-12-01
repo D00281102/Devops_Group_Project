@@ -7,5 +7,10 @@ grafana-dashboard-backup.json
 # Local environment variables and secrets
 .env
 
+# Local Kubernetes credentials; keep only the placeholder example tracked
+/k8s/secrets.env
+/k8s/*secret*
+!/k8s/secrets.env.example
+
 # Local Grafana dashboard backups
 Prototype/grafana/backups/

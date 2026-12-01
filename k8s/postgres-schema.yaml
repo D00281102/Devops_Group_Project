@@ -75,23 +75,29 @@ spec:
           image: postgres:16-alpine
           env:
             - name: PGHOST
-              value: host.docker.internal
+              valueFrom:
+                configMapKeyRef:
+                  name: iot-app-config
+                  key: DB_HOST
             - name: PGPORT
-              value: "5434"
+              valueFrom:
+                configMapKeyRef:
+                  name: iot-app-config
+                  key: DB_PORT
             - name: PGDATABASE
               valueFrom:
-                secretKeyRef:
-                  name: control-api-env
+                configMapKeyRef:
+                  name: iot-app-config
                   key: DB_NAME
             - name: PGUSER
               valueFrom:
-                secretKeyRef:
-                  name: control-api-env
+                configMapKeyRef:
+                  name: iot-app-config
                   key: DB_USER
             - name: PGPASSWORD
               valueFrom:
                 secretKeyRef:
-                  name: control-api-env
+                  name: iot-app-secrets
                   key: DB_PASSWORD
           command:
             - sh

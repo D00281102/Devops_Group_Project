@@ -708,6 +708,202 @@ The proposed schema was created and tested in a separate PostgreSQL Docker test 
 
 The SQL migration source remains at `Prototype/docs/scrum108_schema.sql` (a SQL file, not an extra Markdown document). It depends on the existing `control_settings` table, so initialise that table before running the migration. Before applying to shared infrastructure: back up the database; preserve existing telemetry and initialisation; review primary/foreign keys and unique constraints; store only hashed passwords; verify membership and building-scoped API access; map sensors to buildings; and test the new control logic before retiring global `id = 1` behaviour. The later authentication documentation above describes a separate subsequent implementation and does not retroactively change the SCRUM-108 test status.
 
+# Local Kubernetes Deployment with kind and Headlamp
+
+This section describes the local Kubernetes deployment for the complete IoT stack. It uses [kind-config.yaml](kind-config.yaml) to create a kind cluster and the manifests under `k8s/` to deploy the application.
+
+## Prerequisites
+
+Install and start Docker Desktop, kind, kubectl, and Helm. The local PostgreSQL instance must be reachable on host port `5434`; Kubernetes containers use `host.docker.internal` to reach PostgreSQL on Windows.
+
+## Create and deploy
+
+From the project root:
+
+```powershell
+kind create cluster --name devops --config .\kind-config.yaml
+kubectl config use-context kind-devops
+kubectl get nodes
+kubectl apply -k .\k8s
+kubectl get pods --namespace devops
+```
+
+The control-plane and worker nodes should report `Ready`. Long-running services should report `Running`; the PostgreSQL schema, Kafka topic, and MQTT connector Jobs should report `Complete`.
+
+## Open Headlamp
+
+Port `4466` may be occupied by the Windows Headlamp application, so use port `4467`:
+
+```powershell
+kubectl port-forward --context kind-devops `
+  --namespace headlamp `
+  service/headlamp 4467:80
+```
+
+Open <http://127.0.0.1:4467>.
+
+## Open and verify the Control API
+
+Run this in a separate terminal:
+
+```powershell
+kubectl port-forward --context kind-devops `
+  --namespace devops `
+  service/control-api 8001:8000
+```
+
+Open <http://127.0.0.1:8001/> or verify the health endpoint:
+
+```powershell
+Invoke-WebRequest http://127.0.0.1:8001/ |
+  Select-Object StatusCode, Content
+```
+
+The expected response is HTTP `200` with `{"status":"ok"}`.
+
+## Verify Kafka Connect and telemetry
+
+```powershell
+$connectPod = kubectl get pod `
+  --context kind-devops `
+  --namespace devops `
+  -l app.kubernetes.io/name=kafka-connect `
+  -o jsonpath="{.items[0].metadata.name}"
+
+kubectl exec --context kind-devops --namespace devops $connectPod -- `
+  curl -s http://localhost:8083/connectors/mqtt-source/status
+
+kubectl logs --context kind-devops --namespace devops `
+  deployment/telemetry-consumer --tail=30
+```
+
+The connector and task should report `RUNNING`. Successful telemetry processing includes messages such as `Inserted telemetry record`.
+
+## Kubernetes manifest inventory
+
+- `kind-config.yaml` — kind cluster definition
+- `k8s/namespaces.yaml` — application namespaces
+- `k8s/headlamp.yaml` — Headlamp deployment and access
+- `k8s/control-api.yaml` — FastAPI service
+- `k8s/postgres-schema.yaml` — local PostgreSQL schema initialization
+- `k8s/mosquitto.yaml` — MQTT broker
+- `k8s/iot-simulators.yaml` — sensor and actuator simulators
+- `k8s/kafka.yaml` — Kafka broker
+- `k8s/kafka-topics.yaml` — Kafka topic initialization
+- `k8s/kafka-connect.yaml` — Kafka Connect runtime
+- `k8s/mqtt-source-connector.yaml` — MQTT-to-Kafka connector
+- `k8s/control-logic.yaml` — control worker
+- `k8s/kafka-mqtt-bridge.yaml` — Kafka-to-MQTT actuator bridge
+- `k8s/telemetry-consumer.yaml` — Kafka-to-PostgreSQL consumer
+- `k8s/kustomization.yaml` — complete deployment entrypoint
+
+## Troubleshooting and limitations
+
+- If port `8001` or `4467` is already in use, choose another local port.
+- Inspect failures with `kubectl describe pod <pod-name> -n devops` and `kubectl logs <pod-name> -n devops`.
+- Validate the bundle without changing resources:
+
+```powershell
+kubectl kustomize .\k8s | `
+  kubectl apply --dry-run=server -f - `
+  --context kind-devops
+```
+
+This kind deployment is for local development. Kafka uses ephemeral storage, MQTT allows anonymous access, and Headlamp uses broad local-cluster permissions. These settings require hardening before production use.
+
+## Centralised application configuration and secrets
+
+The development ConfigMap is defined in `k8s/app-config.yaml`. It contains non-sensitive database endpoints and names, Kafka and MQTT settings, and service options. Workloads consume this shared configuration through `envFrom.configMapRef`.
+
+Database passwords and the JWT signing key are not stored in Kubernetes manifests. The tracked `k8s/secrets.env.example` contains placeholders only. Create the local, ignored credentials file and replace every placeholder with the appropriate value obtained through your approved secure channel:
+
+```powershell
+Copy-Item .\k8s\secrets.env.example .\k8s\secrets.env
+notepad .\k8s\secrets.env
+```
+
+The local file is excluded by `.gitignore`. Do not paste credentials into chat, screenshots, manifests, or Git. Create or update the Kubernetes Secret without printing its values:
+
+```powershell
+kubectl create secret generic iot-app-secrets `
+  --namespace devops `
+  --from-env-file=.\k8s\secrets.env `
+  --dry-run=client -o yaml |
+  kubectl apply -f - --context kind-devops
+```
+
+Create this Secret before applying the development Kustomize bundle. When migrating from the previous `control-api-env` Secret, retain it until the new deployments have rolled out successfully.
+
+The `k8s-prod/` Kustomize overlay applies Docker Hub images and a separate production ConfigMap patch. Replace all `REPLACE_WITH_PRODUCTION_*` values in `k8s-prod/app-config-patch.yaml` with the production database endpoints, database names, and database usernames before deploying. Apply this overlay to the production Kubernetes context—not the kind development context—and provision a separate `iot-app-secrets` Secret there using the approved production secret-management process. Never copy development credentials into production.
+
+Before production, coordinate database credential rotation with the database administrator. Rotate the database credentials at the database, update the corresponding entries in the secure secret source, apply the new Kubernetes Secret, and restart affected workloads. Do not rotate credentials on a shared database without an approved maintenance plan.
+
+API, control-worker, and telemetry-consumer startup validates required settings and reports missing environment variable names without showing their values. If a ConfigMap or required Secret key is absent, Kubernetes will also show a configuration error on the affected pod:
+
+```powershell
+kubectl get pods --namespace devops --context kind-devops
+kubectl describe pod <pod-name> --namespace devops --context kind-devops
+kubectl logs deployment/control-api --namespace devops --context kind-devops
+```
+
+The Secret contains only credential fields; workloads receive only the Secret keys they require. Check Secret metadata without displaying values:
+
+```powershell
+kubectl describe secret iot-app-secrets --namespace devops --context kind-devops
+```
+
+### Deploy the development configuration
+
+Before applying updated manifests, remove completed one-off Jobs whose pod templates have changed:
+
+```powershell
+kubectl delete job kafka-topics mqtt-source-connector sensor-simulator postgres-schema `
+  --namespace devops --context kind-devops --ignore-not-found
+kubectl apply -k .\k8s --context kind-devops
+kubectl rollout status deployment/control-api --namespace devops --context kind-devops
+kubectl rollout status deployment/control-logic --namespace devops --context kind-devops
+kubectl rollout status deployment/telemetry-consumer --namespace devops --context kind-devops
+```
+
+After confirming the new pods are healthy and no workloads use the old Secret, remove it:
+
+```powershell
+kubectl delete secret control-api-env --namespace devops --context kind-devops
+```
+
+## Build and publish application images to Docker Hub
+
+The GitHub Actions workflow at `.github/workflows/publish-images.yml` builds the API, sensor, actuator, control logic, Kafka/MQTT bridge, Kafka Connect, and dashboard images. Pull requests build images without publishing them. Pushes to `main` and version tags beginning with `v` publish images to Docker Hub with commit-SHA tags; the default branch also receives the `latest` tag.
+
+Before enabling publishing:
+
+1. Create a Docker Hub access token with read and write permissions.
+2. In the GitHub repository, open **Settings → Secrets and variables → Actions** and add the token as the repository secret `DOCKERHUB_TOKEN`.
+3. Ensure the corresponding Docker Hub image repositories are public, as intended for this project.
+
+Do not commit the access token or add it to a workflow file. The workflow publishes under the `daniils06` Docker Hub namespace.
+
+The Prototype Docker build context excludes the local `data/` directory and environment files. The sensor image uses the small synthetic fixture at `Prototype/simulator_samples/public_sensor_readings.csv`; it does not package the local telemetry dataset.
+
+After the workflow successfully publishes images, render the Docker Hub Kubernetes configuration with:
+
+```powershell
+kubectl kustomize .\k8s-dockerhub
+```
+
+The `k8s-dockerhub/kustomization.yaml` overlay rewrites the project image names to `docker.io/daniils06/*`. It currently selects `latest` for a simple smoke test; for a repeatable deployment, replace those tags with the matching `sha-<commit>` tags from the successful workflow run. When switching an existing cluster from the local-image configuration, delete the completed one-off Jobs first because Kubernetes does not allow changing their pod templates:
+
+```powershell
+kubectl delete job sensor-simulator kafka-topics mqtt-source-connector postgres-schema `
+  --namespace devops --context kind-devops
+```
+
+Apply the overlay only after all referenced images have been published and the required Kubernetes Secrets exist:
+
+```powershell
+kubectl apply -k .\k8s-dockerhub --context kind-devops
+```
+
 # SCRUM-122 — Multi-Building Control Isolation Test Evidence
 
 **Test date:** 2 November 2026. **Branch:** `liam/multi-building-control`. **Code under test:** `Prototype/Control_Logic.py`. **Method:** in-process Python tests using mocked PostgreSQL connections, MQTT clients and building mappings. These were *mocked isolation tests*, not a live end-to-end deployment test.
@@ -737,3 +933,129 @@ The building-specific command topics verified were `buildings/1/actuators/comman
 - `SCRUM-122-Database-Isolation.png`
 
 **Limitations and outstanding work:** Database settings and connections were mocked; MQTT publishing was not tested with a live broker; device-building mappings were mocked. Live persistence, cross-building update isolation and complete frontend/authentication/PostgreSQL/MQTT end-to-end behaviour remained unverified. The original report noted that SCRUM-121 disabled the legacy control-settings endpoints and that the frontend required migration. The team still needed to agree the admin-only update policy. Thus the four PASS results establish **logic isolation under mocks only**, not production-ready multi-building isolation.
+
+---
+
+## ControlDB Containerization — SCRUM-104
+
+### Overview
+
+The Control Settings Database (ControlDB) stores user-configurable temperature, humidity and light settings.
+
+The Control API saves settings to ControlDB, and the Control Logic reads those settings to make actuator decisions.
+
+ControlDB is separate from the telemetry database used for sensor data.
+
+### Database Configuration
+
+- Docker service: `control-db`
+- Database: `control_settings_db`
+- Table: `control_settings`
+- PostgreSQL version: 17
+- Docker image: `ghcr.io/baosystems/postgis:17-3.5`
+- Windows connection: `localhost:5435`
+- Docker connection: `control-db:5432`
+- Persistent volume: `controldb-data`
+
+The PostGIS image is currently used because the official PostgreSQL image could not be downloaded during local testing.
+
+### Environment Setup
+
+Create a `.env` file in the project root using `.env.example` as a template.
+
+Set the following variable:
+
+```dotenv
+CONTROL_DB_PASSWORD=your_local_control_db_password
+```
+
+Do not commit `.env` or actual database passwords to GitHub.
+
+### Start ControlDB
+
+The persistent volume is currently configured as an external Docker volume.
+
+Create it before starting ControlDB for the first time:
+
+```powershell
+docker volume create controldb-data
+```
+
+Validate the Docker Compose configuration:
+
+```powershell
+docker compose config --quiet
+```
+
+Start ControlDB:
+
+```powershell
+docker compose up -d control-db
+```
+
+Check that the container is healthy:
+
+```powershell
+docker compose ps control-db
+```
+
+### Automatic Database Initialization
+
+The file `Prototype/control_settings_docker.sql` is mounted into `/docker-entrypoint-initdb.d/`.
+
+When PostgreSQL initializes an empty data directory, the script automatically creates the `control_settings` table and inserts the default settings:
+
+- Temperature threshold: 25
+- Humidity threshold: 70
+- Light enabled: true
+
+The script does not overwrite existing settings when rerun.
+
+### Verify the Database
+
+Run:
+
+```powershell
+docker compose exec control-db psql -U postgres -d control_settings_db -c "SELECT id, temperature_threshold, humidity_threshold, light_enabled FROM control_settings;"
+```
+
+This displays the saved settings.
+
+### Data Persistence
+
+ControlDB stores its PostgreSQL data in the named Docker volume `controldb-data`.
+
+The database was tested successfully after:
+
+- Restarting the container.
+- Recreating the container.
+- Updating the temperature threshold from 25 to 28.
+
+The updated setting remained saved after both tests.
+
+Do not use `docker compose down -v` or delete the `controldb-data` volume unless you intentionally want to remove stored database data.
+
+### Integration
+
+The Control API and Control Logic use these Docker network connection details:
+
+```dotenv
+CONTROL_DB_HOST=control-db
+CONTROL_DB_PORT=5432
+CONTROL_DB_NAME=control_settings_db
+CONTROL_DB_USER=postgres
+```
+
+The ControlDB password is supplied separately through `CONTROL_DB_PASSWORD`.
+
+The telemetry database remains separate and uses its own connection settings.
+
+Full end-to-end integration should be retested after all group services are running together.
+
+### Stop ControlDB
+
+```powershell
+docker compose stop control-db
+```
+
+This stops PostgreSQL without deleting its persistent volume.
