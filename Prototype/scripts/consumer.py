@@ -15,7 +15,7 @@ KAFKA_GROUP_ID = os.getenv(
 MAX_MESSAGES = int(os.getenv("KAFKA_MAX_MESSAGES", "20"))
 
 REQUIRED_FIELDS = [
-    "ts", "device", "co", "humidity", "light",
+    "ts", "device", "building_id", "co", "humidity", "light",
     "lpg", "motion", "smoke", "temp"
 ]
 
@@ -102,6 +102,16 @@ def main():
                     try:
                         light = convert_boolean(data["light"], "light")
                         motion = convert_boolean(data["motion"], "motion")
+
+                        building_id = data["building_id"]
+
+                        if (
+                            isinstance(building_id, bool)
+                            or not isinstance(building_id, int)
+                            or building_id < 1
+                        ):
+                            raise ValueError("Invalid building_id")
+
                     except ValueError as e:
                         print(f"Skipping invalid sensor values: {e}")
                         commit_message(consumer, message)
@@ -111,14 +121,15 @@ def main():
                         cur.execute(
                             """
                             INSERT INTO iot_telemetry_data
-                            (ts, device, co, humidity, light,
+                            (ts, device, building_id, co, humidity, light,
                              lpg, motion, smoke, temp)
-                            VALUES (%s, %s, %s, %s, %s,
+                            VALUES (%s, %s, %s, %s, %s, %s,
                                     %s, %s, %s, %s)
                             """,
                             (
                                 data["ts"],
                                 data["device"],
+                                building_id,
                                 data["co"],
                                 data["humidity"],
                                 light,
@@ -136,7 +147,7 @@ def main():
 
                     print(
                         f"Inserted telemetry record {processed}: "
-                        f"{data['device']}"
+                        f"{data['device']} (Building {building_id})"
                     )
 
     finally:
