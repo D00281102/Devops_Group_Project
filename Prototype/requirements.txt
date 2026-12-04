@@ -9,3 +9,4 @@ pwdlib[argon2]
 PyJWT
 kafka-python
 prometheus-fastapi-instrumentator
+

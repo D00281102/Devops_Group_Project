@@ -1,5 +1,7 @@
+
 from fastapi import FastAPI
 from psycopg import OperationalError, IntegrityError
+from prometheus_fastapi_instrumentator import Instrumentator
 
 from api.routes import router
 from api.analytics_routes import analytics_router
@@ -38,6 +40,9 @@ app.include_router(analytics_router)
 app.include_router(control_router)
 app.include_router(auth_router)
 app.include_router(buildings_router)
+
+# Enable Prometheus monitoring
+Instrumentator().instrument(app).expose(app, endpoint="/metrics")
 
 @app.get("/")
 def root():
