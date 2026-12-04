@@ -80,6 +80,9 @@ services:
       - ./Prototype/grafana/dashboards:/var/lib/grafana/dashboards:ro
     environment:
       GF_DATASOURCE_PASSWORD: ${GF_DATASOURCE_PASSWORD}
+      GF_SERVER_ROOT_URL: ${GF_SERVER_ROOT_URL:-http://localhost:8082/grafana/}
+      GF_SERVER_SERVE_FROM_SUB_PATH: "true"
+      GF_SECURITY_ALLOW_EMBEDDING: "true"
     restart: unless-stopped
 
   control-logic:
@@ -129,23 +132,28 @@ services:
       mosquitto:
         condition: service_started
 
+
   sensor-simulator:
     build:
       context: ./Prototype
       dockerfile: Dockerfile.sensor
     image: iot-sensor-simulator:latest
+    volumes:
+      - ./Prototype/data:/app/data:ro
     environment:
       MQTT_BROKER: mosquitto
       MQTT_PORT: "1883"
       BUILDING_ID: "1"
       DEVICE_ID: "test-sensor-a"
-      DATASET_PATH: data/iot_telemetry_data.csv
+      DATASET_PATH: data/iot_telemetry_sample.csv
     depends_on:
       mosquitto:
         condition: service_started
 
   sensor-simulator-building-2:
     image: iot-sensor-simulator:latest
+    volumes:
+      - ./Prototype/data:/app/data:ro
     environment:
       MQTT_BROKER: mosquitto
       MQTT_PORT: "1883"
@@ -155,11 +163,13 @@ services:
     depends_on:
       mosquitto:
         condition: service_started
+
   actuator-simulator:
     build:
       context: ./Prototype
       dockerfile: Dockerfile.actuator
     image: iot-actuator-simulator:latest
+    restart: unless-stopped
     environment:
       MQTT_BROKER: mosquitto
       MQTT_PORT: "1883"
@@ -196,6 +206,17 @@ services:
     depends_on:
       control-db:
         condition: service_healthy
+  control-ui:
+    build:
+      context: ./Prototype/control_ui
+      dockerfile: Dockerfile
+    image: iot-control-ui:latest
+    ports:
+      - "8082:8080"
+    depends_on:
+      - control-api
+      - grafana
+    restart: unless-stopped
 
   telemetry-consumer:
     build:
@@ -242,5 +263,5 @@ services:
 
 volumes:
   controldb-data:
-    external: true
+    name: controldb-data
   grafana-data:

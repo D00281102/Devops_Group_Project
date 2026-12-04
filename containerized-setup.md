@@ -1,3 +1,130 @@
+## Overview
+
+The IoT Control System runs using Docker Compose. It includes the web application, FastAPI backend, PostgreSQL database, Kafka, MQTT, sensor simulators, actuator simulator and Grafana dashboard.
+
+The current setup does not require users to install Kafka, Mosquitto or Python manually on their computers.
+
+## Prerequisites
+
+- Docker Desktop installed and running
+- Git installed
+- Access to the project repository
+
+## Setup Instructions
+
+### 1. Clone the repository
+
+```powershell
+git clone https://github.com/D00281102/Devops_Group_Project.git
+cd DevOps_Group_Project
+```
+
+### 2. Configure environment variables
+
+Create a local environment file:
+
+```powershell
+Copy-Item .env.example .env
+```
+
+Open `.env` and configure the required passwords and application secrets.
+
+Important:
+- Use a secure password for the database.
+- `CONTROL_DB_PASSWORD` and `GF_DATASOURCE_PASSWORD` must match.
+- Set a secure `AUTH_SECRET_KEY`.
+- Never commit `.env` to Git.
+
+### 3. Build and start the application
+
+Run:
+
+```powershell
+docker compose up -d --build
+```
+
+Check the containers:
+
+```powershell
+docker compose ps
+```
+
+### 4. Access the application
+
+| Component | Address |
+|---|---|
+| IoT Control Centre | http://localhost:8082 |
+| Grafana direct access | http://localhost:3001 |
+| Kafka UI | http://localhost:8081 |
+| FastAPI documentation | http://localhost:8000/docs |
+
+Users can also access Grafana through the Grafana Analytics option in the website sidebar.
+
+Grafana currently uses its own separate login; website authentication and Grafana authentication are not integrated through single sign-on.
+
+### 5. Sensor simulation
+
+The project includes two sensor datasets:
+
+- `Prototype/data/iot_telemetry_sample.csv`
+- `Prototype/data/building_2.csv`
+
+The sample dataset is used by the Building 1 sensor simulator. The original large development dataset is not required for the standard setup.
+
+The sensor simulators publish readings through Mosquitto MQTT. Kafka processes the telemetry, the consumer inserts readings into PostgreSQL, and Grafana displays the sensor data.
+
+### 6. Useful Docker commands
+
+Check running services:
+
+```powershell
+docker compose ps
+```
+
+View service logs:
+
+```powershell
+docker compose logs -f
+```
+
+View a specific service:
+
+```powershell
+docker compose logs -f telemetry-consumer
+```
+
+Restart the application:
+
+```powershell
+docker compose restart
+```
+
+Stop the application without deleting database volumes:
+
+```powershell
+docker compose down
+```
+
+**Important:** Do not use `docker compose down -v` during normal shutdown because it removes the Compose-managed volumes and can delete stored database and Grafana data.
+
+## Troubleshooting
+
+If the website displays API errors after containers have been recreated, restart the frontend proxy:
+
+```powershell
+docker compose restart control-ui
+```
+
+If a service fails to start, inspect its logs:
+
+```powershell
+docker compose logs --tail=50 <service-name>
+```
+
+For the current service configuration, always refer to `docker-compose.yml` and `.env.example`.
+
+---
+
 # Containerised IoT and Kafka Setup
 
 > **Purpose:** Docker Compose setup, MQTT/Kafka integration, control API, authentication, database design and multi-building test evidence. For Windows/Python manual development see [`local-setup.md`](local-setup.md).
@@ -17,7 +144,7 @@ This guide covers the project's Docker Compose setup, including Kafka, Kafka Con
 
 **Note:** The original Kafka setup instructions below describe the earlier Windows-based configuration, where Mosquitto and the Sensor Simulator ran outside Docker. These instructions are retained for reference and may not match the current Compose configuration.
 
-For the current containerised Sensor Simulator, Control Logic, Actuator Simulator and Mosquitto setup, see **Dockerised IoT Control System — SCRUM-102** further down this document.
+For the current containerised Sensor Simulator, Control Logic, Actuator Simulator and Mosquitto setup, see **Dockerised IoT Control System â€” SCRUM-102** further down this document.
 
 For the original manual Windows setup, see [local-setup.md](local-setup.md).
 
@@ -26,37 +153,37 @@ For the original manual Windows setup, see [local-setup.md](local-setup.md).
 
 Data_Sensor.py
 
-    |
+Â  Â  |
 
-    | MQTT: localhost:1883
+Â  Â  | MQTT: localhost:1883
 
-    v
+Â  Â  v
 
 Mosquitto on Windows
 
-    |
+Â  Â  |
 
-    | MQTT source connector
+Â  Â  | MQTT source connector
 
-    v
+Â  Â  v
 
 Kafka Connect in Docker
 
-    |
+Â  Â  |
 
-    | Kafka: localhost:9092
+Â  Â  | Kafka: localhost:9092
 
-    v
+Â  Â  v
 
 Kafka in Docker
 
-    |
+Â  Â  |
 
-    +--> Kafka UI in Docker: http://localhost:8080
+Â  Â  +--> Kafka UI in Docker: http://localhost:8080
 
-    |
+Â  Â  |
 
-    +--> Kafka consumer on Windows
+Â  Â  +--> Kafka consumer on Windows
 
 ```
 
@@ -230,13 +357,13 @@ To monitor the MQTT sensor messages in a separate terminal, run:
 
 & "C:\Program Files\mosquitto\mosquitto_sub.exe" `
 
- -h localhost `
+Â -h localhost `
 
- -p 1883 `
+Â -p 1883 `
 
- -t sensors/telemetry `
+Â -t sensors/telemetry `
 
- -v
+Â -v
 
 ```
 
@@ -280,19 +407,19 @@ Do not use `docker compose down -v` unless you intentionally want to remove Dock
 ## Previous Setup Scope (Historical)
 The current Compose file containerizes Kafka and Kafka UI only. A fully containerized setup would also need Compose services for Mosquitto, Kafka Connect, the MQTT connector plugin, the sensor, and the Kafka consumer.
 
-## Dockerised IoT Control System — 21/10/26 updated
+## Dockerised IoT Control System â€” 21/10/26 updated
 ### Overview
 The IoT control components have been containerised using Docker Compose. The system reads sensor data from a CSV file, publishes readings through MQTT, evaluates configurable control rules and sends commands to an actuator simulator.
 
 The relevant services are:
 
-- `mosquitto` — MQTT broker
+- `mosquitto` â€” MQTT broker
 
-- `sensor-simulator` — publishes CSV sensor readings
+- `sensor-simulator` â€” publishes CSV sensor readings
 
-- `control-logic` — processes sensor readings and applies PostgreSQL control settings
+- `control-logic` â€” processes sensor readings and applies PostgreSQL control settings
 
-- `actuator-simulator` — receives and simulates actuator commands
+- `actuator-simulator` â€” receives and simulates actuator commands
 
 ### MQTT Topics
 | Topic | Purpose |
@@ -410,31 +537,31 @@ The expected flow is:
 
 Data_Sensor.py
 
-    |
+Â  Â  |
 
-    v
+Â  Â  v
 
 Mosquitto MQTT (sensors/telemetry)
 
-    |
+Â  Â  |
 
-    v
+Â  Â  v
 
 Control_Logic.py
 
-    |
+Â  Â  |
 
-    +-- PostgreSQL control settings
+Â  Â  +-- PostgreSQL control settings
 
-    |
+Â  Â  |
 
-    v
+Â  Â  v
 
 Mosquitto MQTT (actuators/commands)
 
-    |
+Â  Â  |
 
-    v
+Â  Â  v
 
 Actuator_Simulator.py
 
@@ -580,13 +707,13 @@ The authentication schema is located at:
 
 It creates the following tables:
 
-- `users` – registered user details and password hashes.
+- `users` â€“ registered user details and password hashes.
 
-- `buildings` – building records.
+- `buildings` â€“ building records.
 
-- `building_members` – user membership and role information.
+- `building_members` â€“ user membership and role information.
 
-- `building_devices` – devices associated with buildings.
+- `building_devices` â€“ devices associated with buildings.
 
 It also adds a `building_id` relationship and index to the existing `control_settings` table.
 
@@ -674,15 +801,15 @@ Test the endpoints in this order:
 
 Expected error responses include:
 
-- `401` – incorrect login credentials, missing token or invalid/expired token.
+- `401` â€“ incorrect login credentials, missing token or invalid/expired token.
 
-- `409` – email address already registered.
+- `409` â€“ email address already registered.
 
-- `422` – request validation failed.
+- `422` â€“ request validation failed.
 
 ---
 
-# SCRUM-108 — Multi-Building Database Design and Migration Notes
+# SCRUM-108 â€” Multi-Building Database Design and Migration Notes
 
 *Historical design and isolated-test evidence. This is not proof of deployment to the team's shared ControlDB.*
 
@@ -781,21 +908,21 @@ The connector and task should report `RUNNING`. Successful telemetry processing 
 
 ## Kubernetes manifest inventory
 
-- `kind-config.yaml` — kind cluster definition
-- `k8s/namespaces.yaml` — application namespaces
-- `k8s/headlamp.yaml` — Headlamp deployment and access
-- `k8s/control-api.yaml` — FastAPI service
-- `k8s/postgres-schema.yaml` — local PostgreSQL schema initialization
-- `k8s/mosquitto.yaml` — MQTT broker
-- `k8s/iot-simulators.yaml` — sensor and actuator simulators
-- `k8s/kafka.yaml` — Kafka broker
-- `k8s/kafka-topics.yaml` — Kafka topic initialization
-- `k8s/kafka-connect.yaml` — Kafka Connect runtime
-- `k8s/mqtt-source-connector.yaml` — MQTT-to-Kafka connector
-- `k8s/control-logic.yaml` — control worker
-- `k8s/kafka-mqtt-bridge.yaml` — Kafka-to-MQTT actuator bridge
-- `k8s/telemetry-consumer.yaml` — Kafka-to-PostgreSQL consumer
-- `k8s/kustomization.yaml` — complete deployment entrypoint
+- `kind-config.yaml` â€” kind cluster definition
+- `k8s/namespaces.yaml` â€” application namespaces
+- `k8s/headlamp.yaml` â€” Headlamp deployment and access
+- `k8s/control-api.yaml` â€” FastAPI service
+- `k8s/postgres-schema.yaml` â€” local PostgreSQL schema initialization
+- `k8s/mosquitto.yaml` â€” MQTT broker
+- `k8s/iot-simulators.yaml` â€” sensor and actuator simulators
+- `k8s/kafka.yaml` â€” Kafka broker
+- `k8s/kafka-topics.yaml` â€” Kafka topic initialization
+- `k8s/kafka-connect.yaml` â€” Kafka Connect runtime
+- `k8s/mqtt-source-connector.yaml` â€” MQTT-to-Kafka connector
+- `k8s/control-logic.yaml` â€” control worker
+- `k8s/kafka-mqtt-bridge.yaml` â€” Kafka-to-MQTT actuator bridge
+- `k8s/telemetry-consumer.yaml` â€” Kafka-to-PostgreSQL consumer
+- `k8s/kustomization.yaml` â€” complete deployment entrypoint
 
 ## Troubleshooting and limitations
 
@@ -834,7 +961,7 @@ kubectl create secret generic iot-app-secrets `
 
 Create this Secret before applying the development Kustomize bundle. When migrating from the previous `control-api-env` Secret, retain it until the new deployments have rolled out successfully.
 
-The `k8s-prod/` Kustomize overlay applies Docker Hub images and a separate production ConfigMap patch. Replace all `REPLACE_WITH_PRODUCTION_*` values in `k8s-prod/app-config-patch.yaml` with the production database endpoints, database names, and database usernames before deploying. Apply this overlay to the production Kubernetes context—not the kind development context—and provision a separate `iot-app-secrets` Secret there using the approved production secret-management process. Never copy development credentials into production.
+The `k8s-prod/` Kustomize overlay applies Docker Hub images and a separate production ConfigMap patch. Replace all `REPLACE_WITH_PRODUCTION_*` values in `k8s-prod/app-config-patch.yaml` with the production database endpoints, database names, and database usernames before deploying. Apply this overlay to the production Kubernetes contextâ€”not the kind development contextâ€”and provision a separate `iot-app-secrets` Secret there using the approved production secret-management process. Never copy development credentials into production.
 
 Before production, coordinate database credential rotation with the database administrator. Rotate the database credentials at the database, update the corresponding entries in the secure secret source, apply the new Kubernetes Secret, and restart affected workloads. Do not rotate credentials on a shared database without an approved maintenance plan.
 
@@ -878,7 +1005,7 @@ The GitHub Actions workflow at `.github/workflows/publish-images.yml` builds the
 Before enabling publishing:
 
 1. Create a Docker Hub access token with read and write permissions.
-2. In the GitHub repository, open **Settings → Secrets and variables → Actions** and add the token as the repository secret `DOCKERHUB_TOKEN`.
+2. In the GitHub repository, open **Settings â†’ Secrets and variables â†’ Actions** and add the token as the repository secret `DOCKERHUB_TOKEN`.
 3. Ensure the corresponding Docker Hub image repositories are public, as intended for this project.
 
 Do not commit the access token or add it to a workflow file. The workflow publishes under the `daniils06` Docker Hub namespace.
@@ -904,7 +1031,7 @@ Apply the overlay only after all referenced images have been published and the r
 kubectl apply -k .\k8s-dockerhub --context kind-devops
 ```
 
-# SCRUM-122 — Multi-Building Control Isolation Test Evidence
+# SCRUM-122 â€” Multi-Building Control Isolation Test Evidence
 
 **Test date:** 2 November 2026. **Branch:** `liam/multi-building-control`. **Code under test:** `Prototype/Control_Logic.py`. **Method:** in-process Python tests using mocked PostgreSQL connections, MQTT clients and building mappings. These were *mocked isolation tests*, not a live end-to-end deployment test.
 
@@ -936,7 +1063,7 @@ The building-specific command topics verified were `buildings/1/actuators/comman
 
 ---
 
-## ControlDB Containerization — SCRUM-104
+## ControlDB Containerization â€” SCRUM-104
 
 ### Overview
 
