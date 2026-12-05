@@ -26,7 +26,6 @@ metadata:
   name: control-api
   namespace: iot-app
 spec:
-  replicas: 1
   selector:
     matchLabels:
       app: control-api
@@ -41,6 +40,13 @@ spec:
         - name: control-api
           image: ghcr.io/d00281102/devops-group-project-control-api:latest
           imagePullPolicy: Always
+          resources:
+            requests:
+              cpu: 250m
+              memory: 256Mi
+            limits:
+              cpu: "1"
+              memory: 512Mi
           ports:
             - name: http
               containerPort: 8000
@@ -117,6 +123,13 @@ spec:
         - name: control-logic
           image: ghcr.io/d00281102/devops-group-project-control-logic:latest
           imagePullPolicy: Always
+          resources:
+            requests:
+              cpu: 100m
+              memory: 128Mi
+            limits:
+              cpu: 500m
+              memory: 256Mi
           envFrom:
             - configMapRef:
                 name: iot-app-config

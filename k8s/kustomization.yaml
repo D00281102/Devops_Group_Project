@@ -3,6 +3,7 @@ kind: Kustomization
 resources:
   - namespace.yaml
   - applications.yaml
+  - control-api-hpa.yaml
 images:
   - name: ghcr.io/d00281102/devops-group-project-control-api
     newTag: latest
