@@ -70,11 +70,22 @@
 
         .nav-item {
             display: block;
+            width: 100%;
             padding: 13px 14px;
             margin-bottom: 7px;
+            border: none;
             border-radius: 9px;
+            background: transparent;
             color: #d6deee;
             font-size: 14px;
+            font-family: inherit;
+            text-align: left;
+            cursor: pointer;
+            transition: background 0.2s ease, color 0.2s ease;
+        }
+        .nav-item:hover {
+            background: #223657;
+            color: white;
         }
 
         .nav-item.active {
@@ -623,6 +634,184 @@
                 grid-template-columns: 1fr;
             }
         }
+<<<<<<< HEAD
+=======
+                [hidden] {
+            display: none !important;
+        }
+
+        .login-screen {
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .login-card {
+            width: 100%;
+            max-width: 420px;
+            padding: 35px;
+            background: white;
+            border-radius: 16px;
+            box-shadow: 0 8px 30px rgba(0, 0, 0, 0.08);
+        }
+
+        .login-card h1 {
+            margin: 18px 0 8px;
+        }
+
+        .login-card > p {
+            margin-bottom: 25px;
+            color: #777;
+        }
+
+        .login-card input {
+            width: 100%;
+            box-sizing: border-box;
+            padding: 12px;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+        }
+
+        .user-panel {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .user-details {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+
+        .user-details span {
+            font-size: 12px;
+            color: #777;
+        }
+
+        .logout-button {
+            padding: 10px 16px;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            background: white;
+            cursor: pointer;
+        }
+            .auth-switch {
+        background: none;
+        border: none;
+        color: #3563ff;
+        cursor: pointer;
+        font-weight: 600;
+        font-size: inherit;
+        padding: 4px;
+    }
+
+    .auth-switch:hover {
+        text-decoration: underline;
+    }
+
+        /* Grafana Analytics View */
+    .grafana-view {
+        width: 100%;
+        max-width: 100%;
+        animation: fadeIn 0.3s ease;
+    }
+
+    .grafana-heading {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 16px;
+        flex-wrap: wrap;
+        margin-bottom: 16px;
+    }
+
+    .grafana-heading h2 {
+        margin: 0 0 6px;
+        color: #17243b;
+        font-size: 23px;
+        font-weight: 700;
+    }
+
+    .grafana-heading .subtitle {
+        margin: 0;
+        color: #78869e;
+        line-height: 1.5;
+        font-size: 14px;
+    }
+
+    .grafana-status {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 8px 13px;
+        border-radius: 30px;
+        background: #eaf7ef;
+        color: #21834b;
+        font-size: 12px;
+        font-weight: 600;
+    }
+
+    .grafana-status-dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: #27ae60;
+        box-shadow: 0 0 0 4px rgba(39, 174, 96, 0.12);
+    }
+
+    .grafana-container {
+        width: 100%;
+        overflow: hidden;
+        background: #111827;
+        border: 1px solid #263449;
+        border-radius: 12px;
+        box-shadow: 0 10px 28px rgba(25, 42, 70, 0.12);
+    }
+
+    .grafana-container iframe {
+        display: block;
+        width: 100%;
+        height: 1500px;
+        border: none;
+        background: #111827;
+    }
+
+    .grafana-footer {
+        margin-top: 10px;
+        color: #8995a8;
+        font-size: 11px;
+        text-align: right;
+    }
+
+    [hidden] {
+        display: none !important;
+    }
+
+    @keyframes fadeIn {
+        from {
+            opacity: 0;
+            transform: translateY(6px);
+        }
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+
+    @media (max-width: 768px) {
+        .grafana-heading h2 {
+            font-size: 20px;
+        }
+
+        .grafana-container iframe {
+            height: 850px;
+        }
+    }
+
+>>>>>>> c87348d31fe21f580ffeab3f8440725126810b62
     </style>
 </head>
 
@@ -635,8 +824,18 @@
         </div>
 
         <p class="nav-label">WORKSPACE</p>
-        <div class="nav-item active">⚙ &nbsp; Control Settings</div>
-        <div class="nav-item">▦ &nbsp; System Overview</div>
+
+        <button class="nav-item active" type="button" data-view="control-settings">
+            ⚙ &nbsp; Control Settings
+        </button>
+
+        <button class="nav-item" type="button" data-view="system-overview">
+            ▦ &nbsp; System Overview
+        </button>
+
+        <button class="nav-item" type="button" data-view="grafana">
+            📊 &nbsp; Grafana Analytics
+        </button>
 
         <div class="sidebar-note">
             <strong>Control panel</strong><br>
@@ -647,9 +846,9 @@
     <main class="main">
         <header class="topbar">
             <div>
-                <p class="eyebrow">DEVICE MANAGEMENT</p>
-                <h1>Control Settings</h1>
-                <p class="subtitle">
+                <p class="eyebrow" id="page-eyebrow">DEVICE MANAGEMENT</p>
+                <h1 id="page-title">Control Settings</h1>
+                <p class="subtitle" id="page-subtitle">
                     Configure your environment and review the latest saved settings.
                 </p>
             </div>
@@ -659,8 +858,20 @@
                 <span id="connection-text">Checking API...</span>
             </div>
         </header>
+<<<<<<< HEAD
+=======
+        <div class="card control-settings-content" style="margin-bottom:22px; padding:18px 24px;">
+            <label for="building-select" style="font-weight:bold; display:block; margin-bottom:10px;">
+                Current Building
+            </label>
+            <select id="building-select"
+                style="width:100%; max-width:400px; padding:12px; border:1px solid #dce2ed; border-radius:9px;">
+                <option value="">Loading buildings...</option>
+            </select>
+        </div>
+>>>>>>> c87348d31fe21f580ffeab3f8440725126810b62
 
-        <div class="dashboard">
+        <div class="dashboard control-settings-content">
             <section class="card">
                 <div class="card-heading">
                     <div class="card-icon">⚙</div>
@@ -807,7 +1018,7 @@
 
                     <p class="hint">
                         Settings are retrieved from and saved through the API.
-                        Open <a href="http://127.0.0.1:8000/docs" target="_blank"
+                        Open <a href="/api/docs" target="_blank"
                         rel="noopener noreferrer">API documentation</a> to test endpoints.
                     </p>
                 </section>
@@ -873,7 +1084,41 @@
             IoT Control Centre · Control Settings Dashboard
 
         </footer>
-    </main>
+
+    <!-- Grafana Analytics View -->
+<section id="grafana-view" class="grafana-view" hidden>
+
+    <div class="grafana-heading">
+        <div>
+            <p class="eyebrow">LIVE MONITORING</p>
+            <h2>IoT Analytics Dashboard</h2>
+            <p class="subtitle">
+                Monitor sensor readings and environmental conditions across your buildings.
+            </p>
+        </div>
+
+        <div class="grafana-status">
+            <span class="grafana-status-dot"></span>
+            Analytics Dashboard
+        </div>
+    </div>
+
+    <div class="grafana-container">
+        <iframe
+            id="grafana-frame"
+            src="/grafana/d/admqbks/iot-sensor-data-real-project?orgId=1&kiosk&from=now-24h&to=now&refresh=10s"
+            title="IoT Sensor Analytics Dashboard"
+            loading="lazy"
+            allowfullscreen>
+        </iframe>
+    </div>
+
+    <p class="grafana-footer">
+        Powered by Grafana · IoT Sensor Monitoring
+    </p>
+
+</section>
+</main>
 </div>
 
 <script>
@@ -895,9 +1140,135 @@
 
     const API_URL = "http://127.0.0.1:8000/control-settings";
 
+<<<<<<< HEAD
     function showStatus(message, type = "") {
         statusMessage.textContent = message;
         statusMessage.className = type;
+=======
+const registerForm = document.getElementById("register-form");
+const registerName = document.getElementById("register-name");
+const registerEmail = document.getElementById("register-email");
+const registerPassword = document.getElementById("register-password");
+const registerStatus = document.getElementById("register-status");
+const registerButton = document.getElementById("register-button");
+
+const showRegisterButton = document.getElementById("show-register");
+const showLoginButton = document.getElementById("show-login");
+
+const currentUserName = document.getElementById("current-user-name");
+const currentUserEmail = document.getElementById("current-user-email");
+
+const API_BASE_URL = "/api";
+const API_URL = API_BASE_URL + "/control-settings";
+const buildingSelect = document.getElementById("building-select");
+let selectedBuildingId = null;
+
+let token = sessionStorage.getItem("access_token");
+
+// Main page navigation
+const navItems = document.querySelectorAll(".nav-item[data-view]");
+const grafanaView = document.getElementById("grafana-view");
+
+const pageEyebrow = document.getElementById("page-eyebrow");
+const pageTitle = document.getElementById("page-title");
+const pageSubtitle = document.getElementById("page-subtitle");
+
+function switchView(view) {
+    const isGrafana = view === "grafana";
+
+    // Show or hide the relevant page content
+    document.querySelectorAll(".control-settings-content").forEach(function (section) {
+        section.hidden = isGrafana;
+    });
+
+    document.querySelector(".topbar").hidden = isGrafana;
+    document.querySelector(".feedback-section").hidden = isGrafana;
+    document.querySelector(".footer").hidden = isGrafana;
+
+    grafanaView.hidden = !isGrafana;
+
+    // Update the active sidebar button
+    navItems.forEach(function (item) {
+        item.classList.toggle("active", item.dataset.view === view);
+    });
+
+    // Update the page heading
+    if (isGrafana) {
+        pageEyebrow.textContent = "LIVE MONITORING";
+        pageTitle.textContent = "Grafana Analytics";
+        pageSubtitle.textContent =
+            "Monitor sensor readings and environmental conditions across your buildings.";
+    } else {
+        pageEyebrow.textContent = "DEVICE MANAGEMENT";
+        pageTitle.textContent = "Control Settings";
+        pageSubtitle.textContent =
+            "Configure your environment and review the latest saved settings.";
+    }
+}
+
+// Connect sidebar navigation buttons
+navItems.forEach(function (item) {
+    if (item.dataset.view === "system-overview") {
+        item.disabled = true;
+        item.title = "System Overview is coming soon";
+        return;
+    }
+
+    item.addEventListener("click", function () {
+        switchView(item.dataset.view);
+    });
+});
+
+function showLogin(message = "", type = "") {
+    token = null;
+    sessionStorage.removeItem("access_token");
+
+    dashboard.hidden = true;
+    loginScreen.hidden = false;
+
+    loginStatus.textContent = message;
+    loginStatus.className = type;
+
+    loginPassword.value = "";
+}
+
+function showDashboard(user) {
+    loginScreen.hidden = true;
+    dashboard.hidden = false;
+
+    currentUserName.textContent = user.full_name;
+    currentUserEmail.textContent = user.email;
+    switchView("control-settings");
+}
+
+function showStatus(message, type = "") {
+    statusMessage.textContent = message;
+    statusMessage.className = type;
+}
+
+function setConnection(online) {
+    connectionDot.classList.toggle("online", online);
+    connectionText.textContent = online
+        ? "API Connected"
+        : "API Disconnected";
+}
+
+// Make requests using the current JWT token
+async function authenticatedFetch(url, options = {}) {
+    const headers = {
+        ...(options.headers || {}),
+        Authorization: "Bearer " + token
+    };
+
+    const response = await fetch(url, {
+        ...options,
+        headers
+    });
+
+    if (response.status === 401) {
+        showLogin("Your session has expired. Please sign in again.");
+        throw new Error("Session expired.");
+>>>>>>> c87348d31fe21f580ffeab3f8440725126810b62
     }
 
     function setConnection(online) {

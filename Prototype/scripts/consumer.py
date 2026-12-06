@@ -15,7 +15,7 @@ KAFKA_GROUP_ID = os.getenv(
 MAX_MESSAGES = int(os.getenv("KAFKA_MAX_MESSAGES", "20"))
 
 REQUIRED_FIELDS = [
-    "ts", "device", "co", "humidity", "light",
+    "ts", "device", "building_id", "co", "humidity", "light",
     "lpg", "motion", "smoke", "temp"
 ]
 
@@ -39,7 +39,75 @@ def convert_boolean(value, field):
     )
 
 
+def validate_building_mapping(cur, data):
+    """Validate telemetry against the registered device mapping."""
+
+    device_id = data.get("device")
+
+    if not isinstance(device_id, str) or not device_id.strip():
+        raise ValueError("Invalid device ID")
+
+    cur.execute(
+        """
+        SELECT building_id
+        FROM building_devices
+        WHERE device_id = %s
+        FOR SHARE
+        """,
+        (device_id,)
+    )
+
+    row = cur.fetchone()
+
+    if row is None:
+        raise ValueError(
+            f"Unregistered device: {device_id}"
+        )
+
+    registered_building_id = row[0]
+
+    # Older telemetry may not contain a building ID.
+    # In that case, use the registered database mapping.
+    if "building_id" in data:
+        supplied_building_id = data["building_id"]
+
+        if (
+            type(supplied_building_id) is not int
+            or supplied_building_id != registered_building_id
+        ):
+            raise ValueError(
+                f"Conflicting building ID: "
+                f"device={device_id}, "
+                f"expected={registered_building_id}, "
+                f"received={supplied_building_id}"
+            )
+
+    return registered_building_id
+
+
 def main():
+    required_settings = (
+        "DB_HOST",
+        "DB_PORT",
+        "DB_NAME",
+        "DB_USER",
+        "DB_PASSWORD",
+        "KAFKA_BOOTSTRAP_SERVERS",
+        "KAFKA_TOPIC",
+    )
+    missing_settings = [
+        setting for setting in required_settings
+        if not os.getenv(setting)
+    ]
+
+    if missing_settings:
+        raise RuntimeError(
+            "Missing required telemetry consumer configuration: "
+            + ", ".join(missing_settings)
+            + ". Provide these through Kubernetes ConfigMaps and Secrets "
+            "or the process environment."
+        )
+
     print("Starting Kafka to PostgreSQL consumer...")
     print("Kafka topic:", KAFKA_TOPIC)
     print("Consumer group:", KAFKA_GROUP_ID)
@@ -89,6 +157,11 @@ def main():
                         commit_message(consumer, message)
                         continue
 
+                    if not isinstance(data, dict):
+                        print("Skipping message: expected a JSON object")
+                        commit_message(consumer, message)
+                        continue
+
                     missing = [
                         field for field in REQUIRED_FIELDS
                         if field not in data
@@ -102,23 +175,46 @@ def main():
                     try:
                         light = convert_boolean(data["light"], "light")
                         motion = convert_boolean(data["motion"], "motion")
+
+                        building_id = data["building_id"]
+
+                        if (
+                            isinstance(building_id, bool)
+                            or not isinstance(building_id, int)
+                            or building_id < 1
+                        ):
+                            raise ValueError("Invalid building_id")
+
                     except ValueError as e:
                         print(f"Skipping invalid sensor values: {e}")
                         commit_message(consumer, message)
                         continue
 
                     with conn.cursor() as cur:
+
+                        # Validate device and building isolation.
+                        try:
+                            building_id = validate_building_mapping(
+                                cur, data
+                            )
+                        except ValueError as e:
+                            print(f"Skipping telemetry: {e}")
+                            conn.rollback()
+                            commit_message(consumer, message)
+                            continue
+
                         cur.execute(
                             """
                             INSERT INTO iot_telemetry_data
-                            (ts, device, co, humidity, light,
+                            (ts, device, building_id, co, humidity, light,
                              lpg, motion, smoke, temp)
-                            VALUES (%s, %s, %s, %s, %s,
+                            VALUES (%s, %s, %s, %s, %s, %s,
                                     %s, %s, %s, %s)
                             """,
                             (
                                 data["ts"],
                                 data["device"],
+                                building_id,
                                 data["co"],
                                 data["humidity"],
                                 light,
@@ -136,7 +232,7 @@ def main():
 
                     print(
                         f"Inserted telemetry record {processed}: "
-                        f"{data['device']}"
+f"{data['device']} | Building {building_id}"
                     )
 
     finally:

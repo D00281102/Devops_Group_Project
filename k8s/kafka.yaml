@@ -1,0 +1,72 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: kafka
+  namespace: devops
+  labels:
+    app.kubernetes.io/name: kafka
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: kafka
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: kafka
+    spec:
+      containers:
+        - name: kafka
+          image: apache/kafka-native
+          ports:
+            - name: controller
+              containerPort: 9091
+            - name: internal
+              containerPort: 9093
+          envFrom:
+            - configMapRef:
+                name: iot-app-config
+          startupProbe:
+            tcpSocket:
+              port: internal
+            failureThreshold: 30
+            periodSeconds: 10
+          readinessProbe:
+            tcpSocket:
+              port: internal
+            periodSeconds: 10
+          livenessProbe:
+            tcpSocket:
+              port: internal
+            initialDelaySeconds: 60
+            periodSeconds: 20
+          resources:
+            requests:
+              cpu: 250m
+              memory: 512Mi
+            limits:
+              cpu: "1"
+              memory: 1Gi
+          volumeMounts:
+            - name: data
+              mountPath: /var/lib/kafka/data
+      volumes:
+        - name: data
+          emptyDir: {}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: kafka
+  namespace: devops
+spec:
+  selector:
+    app.kubernetes.io/name: kafka
+  ports:
+    - name: controller
+      port: 9091
+      targetPort: controller
+    - name: internal
+      port: 9093
+      targetPort: internal
+  type: ClusterIP

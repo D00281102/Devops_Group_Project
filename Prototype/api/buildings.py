@@ -1,6 +1,6 @@
 from fastapi import APIRouter, Depends, HTTPException
 from uuid import uuid4
-from api.models import BuildingCreate, BuildingJoin, MembershipDecision
+from api.models import BuildingCreate, BuildingJoin, MembershipDecision, DeviceRegister
 from api.auth import get_current_user
 from api.auth_db import get_auth_connection
 
@@ -261,4 +261,153 @@ def decide_membership_request(
             "role": membership[2],
             "status": membership[3]
         }
+    }
+
+@buildings_router.post("/{building_id}/devices", status_code=201)
+def register_building_device(
+    building_id: int,
+    payload: DeviceRegister,
+    current_user: dict = Depends(get_current_user)
+):
+    device_id = payload.device_id.strip()
+
+    if not device_id:
+        raise HTTPException(status_code=422, detail="Device ID cannot be empty")
+
+    with get_auth_connection() as conn:
+        with conn.cursor() as cur:
+            cur.execute(
+                """
+                SELECT 1 FROM building_members
+                WHERE building_id = %s
+                  AND user_id = %s
+                  AND role = 'admin'
+                  AND status = 'approved'
+                """,
+                (building_id, current_user["user_id"])
+            )
+
+            if cur.fetchone() is None:
+                raise HTTPException(
+                    status_code=403,
+                    detail="Only approved building admins can register devices"
+                )
+
+            cur.execute(
+                """
+                INSERT INTO building_devices (device_id, building_id)
+                VALUES (%s, %s)
+                ON CONFLICT (device_id) DO NOTHING
+                RETURNING device_id, building_id
+                """,
+                (device_id, building_id)
+            )
+
+            registered = cur.fetchone()
+
+            if registered is None:
+                raise HTTPException(
+                    status_code=409,
+                    detail="Device ID is already registered"
+                )
+
+    return {
+        "message": "Device registered successfully",
+        "device": {
+            "device_id": registered[0],
+            "building_id": registered[1]
+        }
+    }
+
+@buildings_router.get("/{building_id}/devices")
+def get_building_devices(
+    building_id: int,
+    current_user: dict = Depends(get_current_user)
+):
+    with get_auth_connection() as conn:
+        with conn.cursor() as cur:
+            cur.execute(
+                """
+                SELECT 1 FROM building_members
+                WHERE building_id = %s
+                  AND user_id = %s
+                  AND status = 'approved'
+                """,
+                (building_id, current_user["user_id"])
+            )
+
+            if cur.fetchone() is None:
+                raise HTTPException(
+                    status_code=403,
+                    detail="You do not have access to this building"
+                )
+
+            cur.execute(
+                """
+                SELECT device_id, created_at
+                FROM building_devices
+                WHERE building_id = %s
+                ORDER BY device_id
+                """,
+                (building_id,)
+            )
+
+            devices = cur.fetchall()
+
+    return {
+        "building_id": building_id,
+        "devices": [
+            {
+                "device_id": row[0],
+                "created_at": row[1]
+            }
+            for row in devices
+        ]
+    }
+
+@buildings_router.delete("/{building_id}/devices/{device_id}")
+def delete_building_device(
+    building_id: int,
+    device_id: str,
+    current_user: dict = Depends(get_current_user)
+):
+    with get_auth_connection() as conn:
+        with conn.cursor() as cur:
+            cur.execute(
+                """
+                SELECT 1 FROM building_members
+                WHERE building_id = %s
+                  AND user_id = %s
+                  AND role = 'admin'
+                  AND status = 'approved'
+                """,
+                (building_id, current_user["user_id"])
+            )
+
+            if cur.fetchone() is None:
+                raise HTTPException(
+                    status_code=403,
+                    detail="Only approved building admins can remove devices"
+                )
+
+            cur.execute(
+                """
+                DELETE FROM building_devices
+                WHERE building_id = %s
+                  AND device_id = %s
+                RETURNING device_id
+                """,
+                (building_id, device_id)
+            )
+
+            if cur.fetchone() is None:
+                raise HTTPException(
+                    status_code=404,
+                    detail="Device not found in this building"
+                )
+
+    return {
+        "message": "Device removed successfully",
+        "building_id": building_id,
+        "device_id": device_id
     }

@@ -8,20 +8,36 @@ from dotenv import load_dotenv
 env_path = Path(__file__).resolve().parent.parent / ".env"
 load_dotenv(dotenv_path=env_path)
 
-# Control settings database configuration
-CONTROL_DB_HOST = os.getenv("CONTROL_DB_HOST", "localhost")
-CONTROL_DB_PORT = int(os.getenv("CONTROL_DB_PORT", "5432"))
-CONTROL_DB_NAME = os.getenv("CONTROL_DB_NAME", "control_settings_db")
-CONTROL_DB_USER = os.getenv("CONTROL_DB_USER", "postgres")
-CONTROL_DB_PASSWORD = os.getenv("CONTROL_DB_PASSWORD")
+REQUIRED_CONTROL_DB_SETTINGS = (
+    "CONTROL_DB_HOST",
+    "CONTROL_DB_PORT",
+    "CONTROL_DB_NAME",
+    "CONTROL_DB_USER",
+    "CONTROL_DB_PASSWORD",
+)
+missing_settings = [
+    setting for setting in REQUIRED_CONTROL_DB_SETTINGS
+    if not os.getenv(setting)
+]
+
+if missing_settings:
+    raise RuntimeError(
+        "Missing required control database configuration: "
+        + ", ".join(missing_settings)
+        + ". Set these as environment variables or in Prototype/.env."
+    )
+
+CONTROL_DB_HOST = os.environ["CONTROL_DB_HOST"]
+try:
+    CONTROL_DB_PORT = int(os.environ["CONTROL_DB_PORT"])
+except ValueError as exc:
+    raise RuntimeError("CONTROL_DB_PORT must be an integer.") from exc
+CONTROL_DB_NAME = os.environ["CONTROL_DB_NAME"]
+CONTROL_DB_USER = os.environ["CONTROL_DB_USER"]
+CONTROL_DB_PASSWORD = os.environ["CONTROL_DB_PASSWORD"]
 
 
 def get_control_connection():
-    if not CONTROL_DB_PASSWORD:
-        raise RuntimeError(
-            "CONTROL_DB_PASSWORD is missing from Prototype/.env"
-        )
-
     return psycopg.connect(
         host=CONTROL_DB_HOST,
         port=CONTROL_DB_PORT,

@@ -1,0 +1,43 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: control-logic
+  namespace: devops
+  labels:
+    app.kubernetes.io/name: control-logic
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: control-logic
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: control-logic
+    spec:
+      restartPolicy: Always
+      containers:
+        - name: control-logic
+          image: iot-control-logic:local
+          imagePullPolicy: IfNotPresent
+          envFrom:
+            - configMapRef:
+                name: iot-app-config
+          env:
+            - name: DB_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: iot-app-secrets
+                  key: DB_PASSWORD
+            - name: CONTROL_DB_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: iot-app-secrets
+                  key: CONTROL_DB_PASSWORD
+          resources:
+            requests:
+              cpu: 100m
+              memory: 128Mi
+            limits:
+              cpu: 500m
+              memory: 512Mi

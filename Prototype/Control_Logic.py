@@ -289,21 +289,21 @@ def evaluate_sensor_data(sensor_data, settings=None):
 
     commands = []
 
-    if sensor_data["temp"] >= settings["temperature_threshold"]:
+    if sensor_data.get("temp") is not None and sensor_data["temp"] >= settings["temperature_threshold"]:
         commands.append({
             "actuator": "fan",
             "action": "ON",
             "reason": "High temperature detected"
         })
 
-    if sensor_data["humidity"] >= settings["humidity_threshold"]:
+    if sensor_data.get("humidity") is not None and sensor_data["humidity"] >= settings["humidity_threshold"]:
         commands.append({
             "actuator": "dehumidifier",
             "action": "ON",
             "reason": "High humidity detected"
         })
 
-    if settings["light_enabled"] and sensor_data["light"]:
+    if settings["light_enabled"] and sensor_data.get("light") is True:
         commands.append({
             "actuator": "light",
             "action": "ON",
@@ -357,7 +357,53 @@ def on_message(client, userdata, message):
         print("Sensor reading received:")
         print(json.dumps(sensor_data, indent=4))
 
+<<<<<<< HEAD
         settings = get_control_settings()
+=======
+
+        # Validate the incoming telemetry object.
+        if not isinstance(sensor_data, dict):
+            print("Invalid telemetry object. Skipping control decisions.")
+            return
+
+        device_id = sensor_data.get("device")
+
+        if not isinstance(device_id, str) or not device_id.strip():
+            print("Invalid device ID. Skipping control decisions.")
+            return
+
+        # Resolve the registered building from PostgreSQL.
+        building_id = get_building_id(device_id)
+
+        if building_id is None:
+            print("Unknown sensor device. Skipping control decisions.")
+            return
+
+        # Reject conflicting or invalid building identifiers.
+        if "building_id" in sensor_data:
+            supplied_building_id = sensor_data["building_id"]
+
+            if (
+                type(supplied_building_id) is not int
+                or supplied_building_id != building_id
+            ):
+                print(
+                    f"Conflicting building ID: "
+                    f"device={device_id}, "
+                    f"expected={building_id}, "
+                    f"received={supplied_building_id}. "
+                    f"Skipping control decisions."
+                )
+                return
+
+        # Apply the settings for this building.
+        settings = get_control_settings(building_id)
+
+        if settings is None:
+            print(f"No control settings found for Building {building_id}. Skipping.")
+            return
+
+>>>>>>> c87348d31fe21f580ffeab3f8440725126810b62
         commands = evaluate_sensor_data(sensor_data, settings)
 
         if commands:

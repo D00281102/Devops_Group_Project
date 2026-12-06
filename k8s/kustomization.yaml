@@ -1,6 +1,7 @@
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 resources:
+<<<<<<< HEAD
   - namespace.yaml
   - applications.yaml
   - control-api-hpa.yaml
@@ -9,3 +10,21 @@ images:
     newTag: latest
   - name: ghcr.io/d00281102/devops-group-project-control-logic
     newTag: latest
+=======
+  - namespaces.yaml
+  - app-config.yaml
+  - headlamp.yaml
+  - control-api.yaml
+  - control-dashboard.yaml
+  - postgres-schema.yaml
+  - mosquitto.yaml
+  - kafka.yaml
+  - kafka-connect.yaml
+  - kafka-topics.yaml
+  - mqtt-source-connector.yaml
+  - iot-simulators.yaml
+  - control-logic.yaml
+  - kafka-mqtt-bridge.yaml
+  - telemetry-consumer.yaml
+  - ingress.yaml
+>>>>>>> c87348d31fe21f580ffeab3f8440725126810b62

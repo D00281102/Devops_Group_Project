@@ -1,0 +1,42 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: telemetry-consumer
+  namespace: devops
+  labels:
+    app.kubernetes.io/name: telemetry-consumer
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: telemetry-consumer
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: telemetry-consumer
+    spec:
+      restartPolicy: Always
+      containers:
+        - name: telemetry-consumer
+          image: iot-control-api:local
+          imagePullPolicy: IfNotPresent
+          command:
+            - python
+            - -u
+            - scripts/consumer.py
+          envFrom:
+            - configMapRef:
+                name: iot-app-config
+          env:
+            - name: DB_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: iot-app-secrets
+                  key: DB_PASSWORD
+          resources:
+            requests:
+              cpu: 100m
+              memory: 128Mi
+            limits:
+              cpu: 500m
+              memory: 512Mi

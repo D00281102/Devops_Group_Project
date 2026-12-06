@@ -4,6 +4,9 @@
 *.pem
 *.key
 
+# Local telemetry datasets; public images use simulator_samples instead
+data/
+
 # Python cache files
 __pycache__/
 *.pyc
