@@ -1,3 +1,4 @@
+
 groups:
   - name: control-api-alerts
     rules:
@@ -13,7 +14,7 @@ groups:
       - alert: HighAPIErrorRate
         expr: |
           (
-            sum(rate(http_requests_total{job="control-api",status=~"5.."}[5m]))
+            sum(rate(http_requests_total{job="control-api",status=~"5xx|5.."}[5m]))
             /
             clamp_min(sum(rate(http_requests_total{job="control-api"}[5m])), 0.001)
           ) > 0.05
