@@ -1186,3 +1186,154 @@ docker compose stop control-db
 ```
 
 This stops PostgreSQL without deleting its persistent volume.
+
+## Final integration and acceptance tests
+
+The `Build and publish Docker images` GitHub Actions workflow runs two required
+checks before it builds or publishes images:
+
+- `python-tests` runs the existing control-logic and analytics checks plus the
+  SCRUM-163 API integration flow against a disposable PostgreSQL 17 database.
+  The integration setup refuses to run unless all application connections use
+  the dedicated `controldb_combined_test` database.
+- `compose-acceptance` builds and starts an isolated dashboard, API, PostgreSQL,
+  Kafka, Kafka Connect, and MQTT stack with test-only credentials. It registers
+  the MQTT source connector, injects a test sensor message, and verifies that
+  telemetry is persisted and a building-scoped actuator command returns through
+  Kafka and MQTT. It also checks the dashboard page, health endpoint, API proxy,
+  and database-backed telemetry endpoint. Its Compose override uses isolated
+  volumes, which the job removes after the check.
+
+The image build/publish job depends on both checks. Pull requests run tests and
+build images without publishing. Pushes to `main` and version tags publish only
+after both checks pass. The integration database password and JWT key are
+disposable values; never replace them with application or production
+credentials.
+
+### Run the Python and API integration checks locally
+
+These commands use a separate PostgreSQL container and database. Do not point
+the test environment variables at a development or production database.
+
+```powershell
+docker run --rm -d --name iot-acceptance-postgres `
+  -e POSTGRES_DB=controldb_combined_test `
+  -e POSTGRES_USER=postgres `
+  -e POSTGRES_PASSWORD=acceptance-only-password `
+  -p 127.0.0.1::5432 `
+  postgres:17-alpine
+
+$testDbPort = (docker port iot-acceptance-postgres 5432/tcp).Split(":")[-1]
+py -3.12 -m pip install -r Prototype\requirements-test.txt
+```
+
+Wait until PostgreSQL is ready:
+
+```powershell
+do {
+  docker exec iot-acceptance-postgres pg_isready -U postgres -d controldb_combined_test
+  if ($LASTEXITCODE -ne 0) { Start-Sleep -Seconds 2 }
+} while ($LASTEXITCODE -ne 0)
+```
+
+Set test-only connection values and run the checks:
+
+```powershell
+$env:TEST_DB_HOST = "127.0.0.1"
+$env:TEST_DB_PORT = "$testDbPort"
+$env:TEST_DB_NAME = "controldb_combined_test"
+$env:TEST_DB_USER = "postgres"
+$env:TEST_DB_PASSWORD = "acceptance-only-password"
+$env:DB_HOST = $env:TEST_DB_HOST
+$env:DB_PORT = $env:TEST_DB_PORT
+$env:DB_NAME = $env:TEST_DB_NAME
+$env:DB_USER = $env:TEST_DB_USER
+$env:DB_PASSWORD = $env:TEST_DB_PASSWORD
+$env:CONTROL_DB_HOST = $env:TEST_DB_HOST
+$env:CONTROL_DB_PORT = $env:TEST_DB_PORT
+$env:CONTROL_DB_NAME = $env:TEST_DB_NAME
+$env:CONTROL_DB_USER = $env:TEST_DB_USER
+$env:CONTROL_DB_PASSWORD = $env:TEST_DB_PASSWORD
+$env:AUTH_DB_HOST = $env:TEST_DB_HOST
+$env:AUTH_DB_PORT = $env:TEST_DB_PORT
+$env:AUTH_DB_NAME = $env:TEST_DB_NAME
+$env:AUTH_DB_USER = $env:TEST_DB_USER
+$env:AUTH_DB_PASSWORD = $env:TEST_DB_PASSWORD
+$env:AUTH_SECRET_KEY = "acceptance-only-signing-key-not-for-production"
+
+py -3.12 Prototype\scripts\prepare_test_database.py
+Push-Location Prototype
+py -3.12 test_control_logic.py
+py -3.12 test_sensor_analytics.py
+py -3.12 test_scrum163_integration.py
+Pop-Location
+```
+
+After the checks finish, remove only the named test container:
+
+```powershell
+docker stop iot-acceptance-postgres
+```
+
+### Run the containerized dashboard/API acceptance check locally
+
+Use test-only credentials; this Compose override creates project-scoped
+PostgreSQL and Grafana volumes rather than using the normal development data
+volumes. Only the dashboard port is published to the host; its API and database
+dependencies remain available over the private Compose network.
+
+```powershell
+$env:DB_PASSWORD = "acceptance-only-password"
+$env:CONTROL_DB_PASSWORD = "acceptance-only-password"
+$env:AUTH_SECRET_KEY = "acceptance-only-signing-key-not-for-production"
+$env:GF_DATASOURCE_PASSWORD = "acceptance-only-password"
+$env:ACCEPTANCE_BASE_URL = "http://127.0.0.1:18082"
+
+docker compose -p iot-acceptance-local `
+  -f docker-compose.yml `
+  -f docker-compose.acceptance.yml `
+  up -d --build control-ui control-logic telemetry-consumer `
+  kafka-mqtt-bridge actuator-simulator kafka-connect
+
+docker compose -p iot-acceptance-local `
+  -f docker-compose.yml `
+  -f docker-compose.acceptance.yml `
+  cp connector-config.json control-api:/tmp/connector-config.json
+
+docker compose -p iot-acceptance-local `
+  -f docker-compose.yml `
+  -f docker-compose.acceptance.yml `
+  cp Prototype\scripts\system_acceptance.py control-api:/tmp/system_acceptance.py
+
+docker compose -p iot-acceptance-local `
+  -f docker-compose.yml `
+  -f docker-compose.acceptance.yml `
+  exec -T control-api python /tmp/system_acceptance.py
+
+py -3.12 Prototype\scripts\acceptance_smoke.py
+
+docker compose -p iot-acceptance-local `
+  -f docker-compose.yml `
+  -f docker-compose.acceptance.yml `
+  down --volumes --remove-orphans
+```
+
+The system test prints `PASS` lines for the seeded test building, running MQTT
+source connector, telemetry reaching PostgreSQL, and the actuator command
+completing the Kafka/MQTT route. The smoke check prints `PASS` lines for the
+dashboard page, health endpoint, API proxy, and telemetry query. The Compose
+teardown removes only the `iot-acceptance-local` stack and its isolated volumes.
+
+### Jira evidence
+
+Capture screenshots from the completed GitHub Actions run showing:
+
+1. The `python-tests` job passing, including all three test scripts.
+2. The `compose-acceptance` job passing the sensor-to-actuator and
+   dashboard/API/database checks.
+3. The downstream image build/publish job starting only after both required
+   checks pass (for a publishing run, show its successful completion as well).
+
+For pull-request evidence, show the successful tests/build and confirm that no
+Docker Hub login or image push ran. Do not include passwords, tokens, or Secret
+values in screenshots.

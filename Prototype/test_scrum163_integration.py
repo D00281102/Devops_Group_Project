@@ -6,6 +6,7 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
 from api import control_db
+from api.db import get_connection
 from api.auth import create_access_token
 from api.auth_db import get_auth_connection
 from api.buildings import buildings_router
@@ -14,12 +15,51 @@ from api.control_routes import control_router
 
 load_dotenv(".env")
 
-# Connect ONLY to the isolated test database.
-control_db.CONTROL_DB_HOST = "127.0.0.1"
-control_db.CONTROL_DB_PORT = 5435
-control_db.CONTROL_DB_NAME = "controldb_combined_test"
-control_db.CONTROL_DB_USER = "postgres"
-control_db.CONTROL_DB_PASSWORD = os.getenv("AUTH_DB_PASSWORD")
+TEST_DB_NAME = "controldb_combined_test"
+TEST_DB_HOST = os.getenv("TEST_DB_HOST", "127.0.0.1")
+TEST_DB_PORT = int(os.getenv("TEST_DB_PORT", "5435"))
+TEST_DB_USER = os.getenv("TEST_DB_USER", "postgres")
+TEST_DB_PASSWORD = os.getenv("TEST_DB_PASSWORD")
+
+if TEST_DB_HOST not in ("127.0.0.1", "localhost"):
+    raise RuntimeError(
+        "Refusing to run integration tests against a remote database."
+    )
+if os.getenv("DB_NAME") != TEST_DB_NAME:
+    raise RuntimeError(
+        f"Refusing to run integration tests: DB_NAME must be "
+        f"{TEST_DB_NAME!r}."
+    )
+if os.getenv("AUTH_DB_NAME") != TEST_DB_NAME:
+    raise RuntimeError(
+        f"Refusing to run integration tests: AUTH_DB_NAME must be "
+        f"{TEST_DB_NAME!r}."
+    )
+expected_connections = {
+    "DB_HOST": TEST_DB_HOST,
+    "DB_PORT": str(TEST_DB_PORT),
+    "AUTH_DB_HOST": TEST_DB_HOST,
+    "AUTH_DB_PORT": str(TEST_DB_PORT),
+    "CONTROL_DB_HOST": TEST_DB_HOST,
+    "CONTROL_DB_PORT": str(TEST_DB_PORT),
+}
+for setting, expected_value in expected_connections.items():
+    if os.getenv(setting) != expected_value:
+        raise RuntimeError(
+            f"Refusing to run integration tests: {setting} must match "
+            "the isolated test database."
+        )
+if not TEST_DB_PASSWORD:
+    raise RuntimeError(
+        "TEST_DB_PASSWORD must be set to the isolated test database password."
+    )
+
+# All three application database connections must target the isolated DB.
+control_db.CONTROL_DB_HOST = TEST_DB_HOST
+control_db.CONTROL_DB_PORT = TEST_DB_PORT
+control_db.CONTROL_DB_NAME = TEST_DB_NAME
+control_db.CONTROL_DB_USER = TEST_DB_USER
+control_db.CONTROL_DB_PASSWORD = TEST_DB_PASSWORD
 
 app = FastAPI()
 app.include_router(buildings_router)
@@ -45,10 +85,14 @@ def run_test():
     with control_db.get_control_connection() as conn:
         settings_db = conn.execute("SELECT current_database()").fetchone()[0]
 
+    with get_connection() as conn:
+        telemetry_db = conn.execute("SELECT current_database()").fetchone()[0]
+
     assert auth_db == "controldb_combined_test"
     assert settings_db == "controldb_combined_test"
+    assert telemetry_db == "controldb_combined_test"
 
-    print("PASS: Both connections use the isolated test database")
+    print("PASS: All application connections use the isolated test database")
 
     # Use a unique building name for each test run.
     building_name = "SCRUM-163 Test " + uuid.uuid4().hex[:8]
