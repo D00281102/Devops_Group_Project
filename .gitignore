@@ -1,6 +1,11 @@
+<<<<<<< HEAD
+Prototype/data/
+.venv/
+=======
 Prototype/data/*
 !Prototype/data/building_2.csv
 !Prototype/data/iot_telemetry_sample.csv
+>>>>>>> c87348d31fe21f580ffeab3f8440725126810b62
 __pycache__/
 # Local Grafana backups
 grafana.db.backup

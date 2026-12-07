@@ -70,7 +70,11 @@
                         "editorMode": "code",
                         "format": "time_series",
                         "rawQuery": true,
+<<<<<<< HEAD
+                        "rawSql": "SELECT\r\n  to_timestamp(ts) AS \"time\",\r\n  temp\r\nFROM iot_telemetry_data\r\nORDER BY ts\r\nLIMIT 100;\r\n",
+=======
                         "rawSql": "SELECT\n    to_timestamp(t.ts) AS \"time\",\n    t.temp AS \"temp\",\n    CONCAT('Building ', t.building_id) AS metric\nFROM iot_telemetry_data t\nWHERE t.building_id IS NOT NULL\nAND $__unixEpochFilter(t.ts)\nORDER BY t.ts ASC;",
+>>>>>>> c87348d31fe21f580ffeab3f8440725126810b62
                         "sql": {
                           "columns": [
                             {
@@ -204,7 +208,11 @@
                         "editorMode": "code",
                         "format": "time_series",
                         "rawQuery": true,
+<<<<<<< HEAD
+                        "rawSql": "SELECT\r\n  to_timestamp(ts) AS \"time\",\r\n  humidity\r\nFROM iot_telemetry_data\r\nORDER BY ts\r\nLIMIT 100;\r\n",
+=======
                         "rawSql": "SELECT\n    to_timestamp(t.ts) AS \"time\",\n    t.humidity AS \"humidity\",\n    CONCAT('Building ', t.building_id) AS metric\nFROM iot_telemetry_data t\nWHERE t.building_id IS NOT NULL\nAND $__unixEpochFilter(t.ts)\nORDER BY t.ts ASC;",
+>>>>>>> c87348d31fe21f580ffeab3f8440725126810b62
                         "sql": {
                           "columns": [
                             {
@@ -336,7 +344,11 @@
                         "editorMode": "code",
                         "format": "time_series",
                         "rawQuery": true,
+<<<<<<< HEAD
+                        "rawSql": "SELECT\r\n  to_timestamp(ts) AS \"time\",\r\n  co\r\nFROM iot_telemetry_data\r\nORDER BY ts\r\nLIMIT 100;\r\n",
+=======
                         "rawSql": "SELECT\n    to_timestamp(t.ts) AS \"time\",\n    t.co AS \"co\",\n    CONCAT('Building ', t.building_id) AS metric\nFROM iot_telemetry_data t\nWHERE t.building_id IS NOT NULL\nAND $__unixEpochFilter(t.ts)\nORDER BY t.ts ASC;",
+>>>>>>> c87348d31fe21f580ffeab3f8440725126810b62
                         "sql": {
                           "columns": [
                             {
@@ -468,7 +480,11 @@
                         "editorMode": "code",
                         "format": "time_series",
                         "rawQuery": true,
+<<<<<<< HEAD
+                        "rawSql": "SELECT\r\n  to_timestamp(ts) AS \"time\",\r\n  lpg\r\nFROM iot_telemetry_data\r\nORDER BY ts\r\nLIMIT 100;\r\n",
+=======
                         "rawSql": "SELECT\n    to_timestamp(t.ts) AS \"time\",\n    t.lpg AS \"lpg\",\n    CONCAT('Building ', t.building_id) AS metric\nFROM iot_telemetry_data t\nWHERE t.building_id IS NOT NULL\nAND $__unixEpochFilter(t.ts)\nORDER BY t.ts ASC;",
+>>>>>>> c87348d31fe21f580ffeab3f8440725126810b62
                         "sql": {
                           "columns": [
                             {
@@ -600,7 +616,11 @@
                         "editorMode": "code",
                         "format": "time_series",
                         "rawQuery": true,
+<<<<<<< HEAD
+                        "rawSql": "SELECT\r\n  to_timestamp(ts) AS \"time\",\r\n  smoke\r\nFROM iot_telemetry_data\r\nORDER BY ts\r\nLIMIT 100;\r\n",
+=======
                         "rawSql": "SELECT\n    to_timestamp(t.ts) AS \"time\",\n    t.smoke AS \"smoke\",\n    CONCAT('Building ', t.building_id) AS metric\nFROM iot_telemetry_data t\nWHERE t.building_id IS NOT NULL\nAND $__unixEpochFilter(t.ts)\nORDER BY t.ts ASC;",
+>>>>>>> c87348d31fe21f580ffeab3f8440725126810b62
                         "sql": {
                           "columns": [
                             {
@@ -1177,8 +1197,8 @@
     "tags": [],
     "timeSettings": {
       "timezone": "browser",
-      "from": "now-7d",
-      "to": "now",
+      "from": "2020-07-12T00:01:34.385Z",
+      "to": "2020-07-12T00:04:18.716Z",
       "autoRefresh": "",
       "autoRefreshIntervals": [
         "5s",

@@ -1,5 +1,7 @@
 import os
 from pathlib import Path
+
+from psycopg.conninfo import make_conninfo
 from dotenv import load_dotenv
 
 #Loading the .env file that will live one folder up from this file
@@ -35,4 +37,15 @@ DB_NAME = os.environ["DB_NAME"]
 DB_USER = os.environ["DB_USER"]
 DB_PASSWORD = os.environ["DB_PASSWORD"]
 
+<<<<<<< HEAD
+# Connection string that safely handles reserved characters in credentials.
+DATABASE_URL = make_conninfo(
+    host=DB_HOST,
+    port=DB_PORT,
+    dbname=DB_NAME,
+    user=DB_USER,
+    password=DB_PASSWORD,
+)
+=======
 DATABASE_URL = f"postgresql://{DB_USER}:{DB_PASSWORD}@{DB_HOST}:{DB_PORT}/{DB_NAME}"
+>>>>>>> c87348d31fe21f580ffeab3f8440725126810b62

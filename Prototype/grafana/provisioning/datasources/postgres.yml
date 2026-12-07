@@ -3,11 +3,17 @@ apiVersion: 1
 datasources:
   - name: afzqyiomihla8d
     uid: afzqyiomihla8d
-    type: grafana-postgresql-datasource
+    type: postgres
     access: proxy
+<<<<<<< HEAD
+    url: postgres:5432
+    user: $GF_DATASOURCE_USER
+    database: $GF_DATASOURCE_NAME
+=======
     url: control-db:5432
     user: postgres
     database: control_settings_db
+>>>>>>> c87348d31fe21f580ffeab3f8440725126810b62
     isDefault: true
     editable: true
     secureJsonData:
