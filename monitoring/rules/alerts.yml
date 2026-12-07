@@ -1,0 +1,39 @@
+groups:
+  - name: control-api-alerts
+    rules:
+      - alert: ControlAPIDown
+        expr: up{job="control-api"} == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Control API is down"
+          description: "Prometheus cannot reach the Control API for over 1 minute."
+
+      - alert: HighAPIErrorRate
+        expr: |
+          (
+            sum(rate(http_requests_total{job="control-api",status=~"5.."}[5m]))
+            /
+            clamp_min(sum(rate(http_requests_total{job="control-api"}[5m])), 0.001)
+          ) > 0.05
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: "High API error rate"
+          description: "More than 5% of API requests are returning HTTP 5xx errors."
+
+      - alert: SlowAPIResponses
+        expr: |
+          (
+            sum(rate(http_request_duration_seconds_sum{job="control-api"}[5m]))
+            /
+            sum(rate(http_request_duration_seconds_count{job="control-api"}[5m]))
+          ) > 1
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Slow API responses"
+          description: "Average API response time exceeds 1 second."
