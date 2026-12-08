@@ -20,13 +20,37 @@ jobs:
         working-directory: Prototype
     env:
       DB_HOST: 127.0.0.1
-      DB_PORT: "1"
+      DB_PORT: "5432"
       DB_NAME: postgres
       DB_USER: postgres
       DB_PASSWORD: ci-only-placeholder
+      CONTROL_DB_HOST: 127.0.0.1
+      CONTROL_DB_PORT: "5432"
+      CONTROL_DB_NAME: postgres
+      CONTROL_DB_USER: postgres
       CONTROL_DB_PASSWORD: ci-only-placeholder
+      AUTH_DB_HOST: 127.0.0.1
+      AUTH_DB_PORT: "5432"
+      AUTH_DB_NAME: postgres
+      AUTH_DB_USER: postgres
       AUTH_DB_PASSWORD: ci-only-placeholder
       AUTH_SECRET_KEY: ci-only-placeholder
+
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_DB: postgres
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: ci-only-placeholder
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd="pg_isready -U postgres -d postgres"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=5
+
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
@@ -89,13 +113,13 @@ jobs:
           DOCKERFILE: ${{ matrix.dockerfile }}
           GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          owner="$(printf '%s' "$GITHUB_REPOSITORY_OWNER" | tr '[:upper:]' '[:lower:]')"
+          owner=$(printf '%s' "$GITHUB_REPOSITORY_OWNER" | tr '[:upper:]' '[:lower:]')
           image_name="ghcr.io/${owner}/devops-group-project-${IMAGE}"
-          image_tag="${image_name}:${GITHUB_SHA}"
+          image_tag="${GITHUB_SHA}"
 
           docker build \
             --file "Prototype/${DOCKERFILE}" \
-            --tag "$image_tag" \
+            --tag "${image_name}:${image_tag}" \
             Prototype
 
           if [ "$GITHUB_REPOSITORY" = "D00281102/Devops_Group_Project" ] \
@@ -103,8 +127,8 @@ jobs:
             && [ "$GITHUB_REF" = "refs/heads/main" ]; then
             printf '%s' "$GHCR_TOKEN" \
               | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
-            docker tag "$image_tag" "${image_name}:latest"
-            docker push "$image_tag"
+            docker tag "${image_name}:${image_tag}" "${image_name}:latest"
+            docker push "${image_name}:${image_tag}"
             docker push "${image_name}:latest"
           fi
 
@@ -126,7 +150,7 @@ jobs:
       - name: Record published image tags in Git
         run: |
           set -euo pipefail
-          owner="$(printf '%s' "$GITHUB_REPOSITORY_OWNER" | tr '[:upper:]' '[:lower:]')"
+          owner=$(printf '%s' "$GITHUB_REPOSITORY_OWNER" | tr '[:upper:]' '[:lower:]')
 
           update_image() {
             local file="$1"
@@ -139,7 +163,7 @@ jobs:
               exit 1
             fi
 
-            expected="^[[:space:]]*image:[[:space:]]*(iot-${image}:local|ghcr[.]io/${owner}/devops-group-project-${image}:[^[:space:]]+)$"
+            expected="^[[:space:]]*image:[[:space:]]*(iot-|ghcr[.]io/${owner}/devops-group-project-${image}:)([^[:space:]]+)"
             matches="$(grep -Ec "$expected" "$file" || true)"
             if [ "$matches" -ne 1 ]; then
               echo "Expected exactly one local or GHCR image for ${image} in ${file}; found ${matches}." >&2
@@ -147,7 +171,7 @@ jobs:
             fi
 
             sed -i -E \
-              "s#^([[:space:]]*image:[[:space:]]*)(iot-${image}:local|ghcr[.]io/${owner}/devops-group-project-${image}:[^[:space:]]+)#\1ghcr.io/${owner}/devops-group-project-${image}:${GITHUB_SHA}#" \
+              "s#^([[:space:]]*image:[[:space:]]*)(iot-|ghcr[.]io/${owner}/devops-group-project-${image}:)[^[:space:]]+#\1ghcr.io/${owner}/devops-group-project-${image}:${GITHUB_SHA}#" \
               "$file"
             matches="$(grep -Ec "^[[:space:]]*image:[[:space:]]*ghcr[.]io/${owner}/devops-group-project-${image}:${GITHUB_SHA}$" "$file" || true)"
             if [ "$matches" -ne 1 ]; then
