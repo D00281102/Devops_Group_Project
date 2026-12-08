@@ -1,3 +1,4 @@
+
 services:
   control-db:
     ports: !override []
@@ -26,9 +27,6 @@ services:
       - "18082:8080"
 
   kafka:
-    ports: !override []
-
-  kafka-connect:
     ports: !override []
 
   kafka-ui:
