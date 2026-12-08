@@ -103,7 +103,7 @@ jobs:
           -f docker-compose.yml
           -f docker-compose.acceptance.yml
           up -d --build control-ui control-logic telemetry-consumer
-          kafka-mqtt-bridge actuator-simulator kafka-connect
+          kafka-mqtt-bridge actuator-simulator
 
       - name: Copy connector configuration and system test into API container
         run: |
