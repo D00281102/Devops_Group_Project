@@ -6,7 +6,6 @@ import uuid
 
 import paho.mqtt.client as mqtt
 import psycopg
-import requests
 
 
 CONTROL_DB_NAME = "control_settings_db"
@@ -14,14 +13,12 @@ CONTROL_DB_HOST = os.getenv("CONTROL_DB_HOST")
 CONTROL_DB_PORT = os.getenv("CONTROL_DB_PORT")
 CONTROL_DB_USER = os.getenv("CONTROL_DB_USER")
 CONTROL_DB_PASSWORD = os.getenv("CONTROL_DB_PASSWORD")
-CONNECT_URL = "http://kafka-connect:8083"
-CONNECTOR_CONFIG_PATH = "/tmp/connector-config.json"
 WAIT_SECONDS = 90
 
 
 def require_test_database():
     if (
-        CONTROL_DB_HOST != "control-db"
+        CONTROL_DB_HOST != "postgres"
         or CONTROL_DB_PORT != "5432"
         or os.getenv("CONTROL_DB_NAME") != CONTROL_DB_NAME
     ):
@@ -115,70 +112,6 @@ def seed_test_building():
     return building_id, device_id
 
 
-def wait_for_connect():
-    deadline = time.monotonic() + WAIT_SECONDS
-    last_error = None
-
-    while time.monotonic() < deadline:
-        try:
-            response = requests.get(
-                f"{CONNECT_URL}/connectors", timeout=5
-            )
-        except requests.RequestException as error:
-            last_error = error
-        else:
-            if response.status_code == 200:
-                return
-            last_error = RuntimeError(
-                f"Kafka Connect returned HTTP {response.status_code}"
-            )
-
-        time.sleep(2)
-
-    raise RuntimeError(
-        f"Kafka Connect did not become ready: {last_error}"
-    ) from last_error
-
-
-def register_mqtt_connector():
-    with open(CONNECTOR_CONFIG_PATH, encoding="utf-8") as config_file:
-        connector = json.load(config_file)
-
-    connector_name = connector["name"]
-    response = requests.get(f"{CONNECT_URL}/connectors", timeout=10)
-    response.raise_for_status()
-
-    if connector_name not in response.json():
-        response = requests.post(
-            f"{CONNECT_URL}/connectors",
-            json=connector,
-            timeout=10,
-        )
-        response.raise_for_status()
-
-    deadline = time.monotonic() + WAIT_SECONDS
-    while time.monotonic() < deadline:
-        response = requests.get(
-            f"{CONNECT_URL}/connectors/{connector_name}/status",
-            timeout=5,
-        )
-        if response.status_code == 200:
-            status = response.json()
-            if (
-                status.get("connector", {}).get("state") == "RUNNING"
-                and status.get("tasks")
-                and all(task.get("state") == "RUNNING" for task in status["tasks"])
-            ):
-                print("PASS: MQTT source connector and task are running.")
-                return
-
-        time.sleep(2)
-
-    raise RuntimeError(
-        f"Kafka Connect connector {connector_name!r} did not become RUNNING."
-    )
-
-
 def wait_for_telemetry(device_id, timestamp):
     deadline = time.monotonic() + WAIT_SECONDS
 
@@ -245,7 +178,7 @@ def run_sensor_to_actuator_test(building_id, device_id):
         if isinstance(connection_result, Exception):
             raise connection_result
 
-        time.sleep(1)
+        time.sleep(5)  # Allow the MQTT-to-Kafka bridge to subscribe.
         timestamp = time.time()
         payload = {
             "ts": timestamp,
@@ -305,8 +238,6 @@ def run_sensor_to_actuator_test(building_id, device_id):
 def main():
     require_test_database()
     building_id, device_id = seed_test_building()
-    wait_for_connect()
-    register_mqtt_connector()
     run_sensor_to_actuator_test(building_id, device_id)
 
 

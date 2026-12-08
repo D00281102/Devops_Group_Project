@@ -1,3 +1,4 @@
+
 import json
 import os
 import paho.mqtt.client as mqtt
@@ -5,13 +6,9 @@ import paho.mqtt.client as mqtt
 # MQTT configuration
 MQTT_BROKER = os.getenv("MQTT_BROKER", "localhost")
 MQTT_PORT = int(os.getenv("MQTT_PORT", "1883"))
-<<<<<<< HEAD
-ACTUATOR_TOPIC = "actuators/commands"
-=======
 
 # Listen for actuator commands from all buildings.
 ACTUATOR_TOPIC = "buildings/+/actuators/commands"
->>>>>>> c87348d31fe21f580ffeab3f8440725126810b62
 
 
 def on_connect(client, userdata, flags, reason_code, properties):

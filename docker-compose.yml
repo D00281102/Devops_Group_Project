@@ -1,5 +1,4 @@
 services:
-<<<<<<< HEAD
   postgres:
     image: postgres:17
     restart: unless-stopped
@@ -30,13 +29,12 @@ services:
     volumes:
       - ./Prototype/database:/schema:ro
       - ./Prototype/migrations/002_combined_control_db_schema.sql:/migrations/002_combined_control_db_schema.sql:ro
+      - ./Prototype/migrations/003_iot_telemetry_data.sql:/migrations/003_iot_telemetry_data.sql:ro
       - ./Prototype/scripts/init-databases.sh:/init/init-databases.sh:ro
     depends_on:
       postgres:
         condition: service_healthy
 
-=======
->>>>>>> c87348d31fe21f580ffeab3f8440725126810b62
   mosquitto:
     image: eclipse-mosquitto:2
     ports:
@@ -112,16 +110,12 @@ services:
       - ./Prototype/grafana/provisioning:/etc/grafana/provisioning:ro
       - ./Prototype/grafana/dashboards:/var/lib/grafana/dashboards:ro
     environment:
-<<<<<<< HEAD
       GF_DATASOURCE_USER: ${DB_USER:-postgres}
       GF_DATASOURCE_NAME: ${DB_NAME:-postgres}
       GF_DATASOURCE_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in Prototype/.env}
-=======
-      GF_DATASOURCE_PASSWORD: ${GF_DATASOURCE_PASSWORD}
       GF_SERVER_ROOT_URL: ${GF_SERVER_ROOT_URL:-http://localhost:8082/grafana/}
       GF_SERVER_SERVE_FROM_SUB_PATH: "true"
       GF_SECURITY_ALLOW_EMBEDDING: "true"
->>>>>>> c87348d31fe21f580ffeab3f8440725126810b62
     restart: unless-stopped
 
   control-logic:
@@ -133,16 +127,11 @@ services:
       PYTHONUNBUFFERED: "1"
       MQTT_BROKER: mosquitto
       MQTT_PORT: "1883"
-<<<<<<< HEAD
       DB_HOST: postgres
-=======
-      DB_HOST: control-db
->>>>>>> c87348d31fe21f580ffeab3f8440725126810b62
       DB_PORT: "5432"
       DB_NAME: control_settings_db
       DB_USER: ${DB_USER:-postgres}
       DB_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in your local .env file}
-<<<<<<< HEAD
       CONTROL_DB_HOST: postgres
       CONTROL_DB_PORT: "5432"
       CONTROL_DB_NAME: ${CONTROL_DB_NAME:-control_settings_db}
@@ -151,15 +140,6 @@ services:
     depends_on:
       database-init:
         condition: service_completed_successfully
-=======
-      CONTROL_DB_HOST: control-db
-      CONTROL_DB_PORT: "5432"
-      CONTROL_DB_NAME: control_settings_db
-      CONTROL_DB_USER: ${CONTROL_DB_USER:-postgres}
-      CONTROL_DB_PASSWORD: ${CONTROL_DB_PASSWORD:?Set CONTROL_DB_PASSWORD in your local .env file}
-    depends_on:
-      control-db:
-        condition: service_healthy
       kafka:
         condition: service_healthy
       mosquitto:
@@ -179,7 +159,6 @@ services:
     depends_on:
       kafka:
         condition: service_healthy
->>>>>>> c87348d31fe21f580ffeab3f8440725126810b62
       mosquitto:
         condition: service_started
 
@@ -194,8 +173,6 @@ services:
     environment:
       MQTT_BROKER: mosquitto
       MQTT_PORT: "1883"
-<<<<<<< HEAD
-=======
       BUILDING_ID: "1"
       DEVICE_ID: "test-sensor-a"
       DATASET_PATH: data/iot_telemetry_sample.csv
@@ -213,7 +190,6 @@ services:
       BUILDING_ID: "2"
       DEVICE_ID: "test-sensor-b"
       DATASET_PATH: data/building_2.csv
->>>>>>> c87348d31fe21f580ffeab3f8440725126810b62
     depends_on:
       mosquitto:
         condition: service_started
@@ -230,10 +206,7 @@ services:
     depends_on:
       mosquitto:
         condition: service_started
-<<<<<<< HEAD
-=======
 
->>>>>>> c87348d31fe21f580ffeab3f8440725126810b62
 
   control-api:
     build:
@@ -243,31 +216,25 @@ services:
     ports:
       - "8000:8000"
     environment:
-<<<<<<< HEAD
       DB_HOST: postgres
       DB_PORT: "5432"
-      DB_NAME: ${DB_NAME:-postgres}
-=======
-      DB_HOST: control-db
-      DB_PORT: "${DB_PORT:-5432}"
-      DB_NAME: control_settings_db
+      DB_NAME: ${CONTROL_DB_NAME:-control_settings_db}
       DB_USER: ${DB_USER:-postgres}
-      DB_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in your local .env file}
-      CONTROL_DB_HOST: control-db
+      DB_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in Prototype/.env}
+      CONTROL_DB_HOST: postgres
       CONTROL_DB_PORT: "5432"
-      CONTROL_DB_NAME: control_settings_db
-      CONTROL_DB_USER: ${CONTROL_DB_USER:-postgres}
-      CONTROL_DB_PASSWORD: ${CONTROL_DB_PASSWORD:?Set CONTROL_DB_PASSWORD in your local .env file}
-
-      AUTH_DB_HOST: control-db
+      CONTROL_DB_NAME: ${CONTROL_DB_NAME:-control_settings_db}
+      CONTROL_DB_USER: ${DB_USER:-postgres}
+      CONTROL_DB_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in Prototype/.env}
+      AUTH_DB_HOST: postgres
       AUTH_DB_PORT: "5432"
-      AUTH_DB_NAME: control_settings_db
-      AUTH_DB_USER: ${CONTROL_DB_USER:-postgres}
-      AUTH_DB_PASSWORD: ${CONTROL_DB_PASSWORD:?Set CONTROL_DB_PASSWORD in your local .env file}
-      AUTH_SECRET_KEY: ${AUTH_SECRET_KEY:?Set AUTH_SECRET_KEY in your local .env file}
+      AUTH_DB_NAME: ${CONTROL_DB_NAME:-control_settings_db}
+      AUTH_DB_USER: ${DB_USER:-postgres}
+      AUTH_DB_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in Prototype/.env}
+      AUTH_SECRET_KEY: ${AUTH_SECRET_KEY:?Set AUTH_SECRET_KEY in Prototype/.env}
     depends_on:
-      control-db:
-        condition: service_healthy
+      database-init:
+        condition: service_completed_successfully
   control-ui:
     build:
       context: ./Prototype/control_ui
@@ -293,12 +260,11 @@ services:
       KAFKA_TOPIC: sensor-telemetry
       KAFKA_GROUP_ID: telemetry-postgres-writer
       KAFKA_MAX_MESSAGES: "0"
-      DB_HOST: control-db
-      DB_PORT: "${DB_PORT:-5432}"
-      DB_NAME: control_settings_db
->>>>>>> c87348d31fe21f580ffeab3f8440725126810b62
+      DB_HOST: postgres
+      DB_PORT: "5432"
+      DB_NAME: ${CONTROL_DB_NAME:-control_settings_db}
       DB_USER: ${DB_USER:-postgres}
-      DB_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in your local .env file}
+      DB_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in Prototype/.env}
       CONTROL_DB_HOST: postgres
       CONTROL_DB_PORT: "5432"
       CONTROL_DB_NAME: ${CONTROL_DB_NAME:-control_settings_db}
@@ -313,6 +279,8 @@ services:
     depends_on:
       database-init:
         condition: service_completed_successfully
+      kafka:
+        condition: service_healthy
 
   control-db:
     image: ghcr.io/baosystems/postgis:17-3.5
@@ -335,10 +303,7 @@ services:
     restart: unless-stopped
 
 volumes:
-<<<<<<< HEAD
   postgres_data:
-=======
   controldb-data:
     name: controldb-data
->>>>>>> c87348d31fe21f580ffeab3f8440725126810b62
   grafana-data:
