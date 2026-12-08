@@ -1,5 +1,9 @@
-
 services:
+  postgres:
+    ports: !override []
+    volumes:
+      - acceptance-postgres:/var/lib/postgresql/data
+
   control-db:
     ports: !override []
     volumes:
@@ -19,7 +23,9 @@ services:
     environment:
       DB_PORT: "5432"
     depends_on:
-      control-db:
+      database-init:
+        condition: service_completed_successfully
+      kafka:
         condition: service_healthy
 
   control-ui:
@@ -33,5 +39,6 @@ services:
     ports: !override []
 
 volumes:
+  acceptance-postgres:
   acceptance-control-db:
   acceptance-grafana:

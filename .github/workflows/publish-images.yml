@@ -103,11 +103,10 @@ jobs:
           -f docker-compose.yml
           -f docker-compose.acceptance.yml
           up -d --build control-ui control-logic telemetry-consumer
-          kafka-mqtt-bridge actuator-simulator
+          kafka-mqtt-bridge mqtt-kafka-bridge actuator-simulator
 
       - name: Copy connector configuration and system test into API container
         run: |
-          docker compose -p "$COMPOSE_PROJECT" -f docker-compose.yml -f docker-compose.acceptance.yml cp connector-config.json control-api:/tmp/connector-config.json
           docker compose -p "$COMPOSE_PROJECT" -f docker-compose.yml -f docker-compose.acceptance.yml cp Prototype/scripts/system_acceptance.py control-api:/tmp/system_acceptance.py
 
       - name: Verify MQTT-to-PostgreSQL-to-actuator system flow

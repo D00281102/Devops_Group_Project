@@ -29,6 +29,7 @@ services:
     volumes:
       - ./Prototype/database:/schema:ro
       - ./Prototype/migrations/002_combined_control_db_schema.sql:/migrations/002_combined_control_db_schema.sql:ro
+      - ./Prototype/migrations/003_iot_telemetry_data.sql:/migrations/003_iot_telemetry_data.sql:ro
       - ./Prototype/scripts/init-databases.sh:/init/init-databases.sh:ro
     depends_on:
       postgres:
