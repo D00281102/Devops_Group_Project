@@ -1,0 +1,44 @@
+services:
+  postgres:
+    ports: !override []
+    volumes:
+      - acceptance-postgres:/var/lib/postgresql/data
+
+  control-db:
+    ports: !override []
+    volumes:
+      - acceptance-control-db:/var/lib/postgresql/data
+
+  grafana:
+    ports: !override []
+    volumes:
+      - acceptance-grafana:/var/lib/grafana
+
+  control-api:
+    ports: !override []
+    environment:
+      DB_PORT: "5432"
+
+  telemetry-consumer:
+    environment:
+      DB_PORT: "5432"
+    depends_on:
+      database-init:
+        condition: service_completed_successfully
+      kafka:
+        condition: service_healthy
+
+  control-ui:
+    ports: !override
+      - "18082:8080"
+
+  kafka:
+    ports: !override []
+
+  kafka-ui:
+    ports: !override []
+
+volumes:
+  acceptance-postgres:
+  acceptance-control-db:
+  acceptance-grafana:
