@@ -7,6 +7,7 @@ import paho.mqtt.client as mqtt
 MQTT_BROKER = os.getenv("MQTT_BROKER", "localhost")
 MQTT_PORT = int(os.getenv("MQTT_PORT", "1883"))
 
+
 # Listen for actuator commands from all buildings.
 ACTUATOR_TOPIC = "buildings/+/actuators/commands"
 

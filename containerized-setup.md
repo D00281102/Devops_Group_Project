@@ -145,40 +145,22 @@ For the original manual Windows setup, see [local-setup.md](local-setup.md).
 
 Sensor Simulator (Docker) or Data_Sensor.py (Windows)
     |
-    | MQTT: mosquitto:1883 (Docker) or localhost:1883 (Windows)
+    | MQTT: sensors/telemetry
     v
 Mosquitto in Docker
     |
-    | MQTT: mosquitto:1883
-    v
-Python MQTT-to-Kafka bridge in Docker
+    +--> MQTT-to-Kafka bridge --> Kafka topic: sensor-telemetry
+    |                                  |
+    |                                  +--> Telemetry consumer --> control-db
     |
-    | Kafka: kafka:9093
-    v
-Kafka in Docker
-    |
-    +--> Kafka UI in Docker: http://localhost:8081
-    |
-    +--> Database consumer on Windows
-              |
-              v
-        PostgreSQL in Docker
-        (`iot_telemetry_data`, persistent volume)
-=======
-
-Data_Sensor.py
-
-Â  Â  |
-
-Â  Â  | MQTT: localhost:1883
-
-Â  Â  v
-
-Mosquitto on Windows
-
-Â  Â  |
-
-Â  Â  | MQTT source connector
+    +--> Control Logic --> Kafka topic: actuator-commands
+                               |
+                               v
+                         Kafka-to-MQTT bridge
+                               |
+                               | MQTT: buildings/{building_id}/actuators/commands
+                               v
+                         Actuator Simulator
 
 Â  Â  v
 
@@ -484,7 +466,6 @@ Docker. The Windows database consumer connects to PostgreSQL using
 
 ## Dockerised IoT Control System — 21/10/26 updated
 
-=======
 ## Dockerised IoT Control System â€” 21/10/26 updated c87348d31fe21f580ffeab3f8440725126810b62
 ### Overview
 
@@ -497,7 +478,6 @@ The relevant services are:
 - `sensor-simulator` — publishes CSV sensor readings
 - `control-logic` — processes sensor readings and applies PostgreSQL control settings
 - `actuator-simulator` — receives and simulates actuator commands
-=======
 - `mosquitto` â€” MQTT broker
 
 - `sensor-simulator` â€” publishes CSV sensor readings
@@ -631,16 +611,21 @@ Data_Sensor.py
     v
 Mosquitto MQTT (sensors/telemetry)
     |
-    v
-Control_Logic.py
-    |
-    +-- PostgreSQL control settings
+    +--> Control_Logic.py --> Kafka actuator-commands topic
+    |                            |
+    |                            v
+    |                      Kafka-MQTT bridge
+    |                            |
+    |                            v
+    |                      Mosquitto MQTT (buildings/{building_id}/actuators/commands)
+    |                            |
+    |                            v
+    |                      Actuator simulator
     |
     v
 Mosquitto MQTT (actuators/commands)
     |
     v
-=======
 
 Â  Â  |
 
@@ -774,71 +759,34 @@ docker compose --env-file Prototype/.env up -d --build control-api
 
 
 From the repository root in PowerShell, run:
-=======
 ---
 
 ## 7. User Authentication API (SCRUM-140)
-The API includes user registration and login functionality using FastAPI, PostgreSQL, Argon2id password hashing and JSON Web Tokens (JWT).
 
-Authentication uses a separate PostgreSQL database connection from the telemetry and control-settings connections.
+The API supports registration, login, and authenticated account details using
+FastAPI, PostgreSQL, Argon2id password hashing, and JWTs. Authentication uses
+a separate PostgreSQL connection from telemetry and control-settings access.
 
-### 7.1 Authentication endpoints
 | Method | Path | Purpose | Expected response |
-
 |---|---|---|---|
+| POST | `/auth/register` | Register an account and create its building | 201 Created |
+| POST | `/auth/login` | Authenticate an existing account | 200 OK |
+| GET | `/auth/me` | Retrieve the current user's details | 200 OK |
 
-| POST | `/auth/register` | Register a new user | 201 Created |
+`/auth/me` requires a valid Bearer token. Common error responses include
+`401` for invalid credentials or tokens, `409` for duplicate account details,
+and `422` for invalid request data.
 
-| POST | `/auth/login` | Authenticate an existing user | 200 OK |
+The schema is in `Prototype/docs/scrum108_schema.sql`. It creates the `users`,
+`buildings`, `building_members`, and `building_devices` tables and expects the
+control-settings schema to exist first.
 
-| GET | `/auth/me` | Retrieve the currently authenticated user's details | 200 OK |
+For local development, set `AUTH_DB_HOST`, `AUTH_DB_PORT`, `AUTH_DB_NAME`,
+`AUTH_DB_USER`, `AUTH_DB_PASSWORD`, and `AUTH_SECRET_KEY` in `Prototype/.env`.
+Use the local ControlDB connection settings and a long, random JWT signing
+secret. Do not commit `.env` files or share secret values.
 
-The `/auth/me` endpoint requires a valid Bearer token in the Authorization header.
-
-### 7.2 Authentication database
-The authentication schema is located at:
-
-`Prototype/docs/scrum108_schema.sql`
-
-It creates the following tables:
-
-- `users` â€“ registered user details and password hashes.
-
-- `buildings` â€“ building records.
-
-- `building_members` â€“ user membership and role information.
-
-- `building_devices` â€“ devices associated with buildings.
-
-It also adds a `building_id` relationship and index to the existing `control_settings` table.
-
-The schema expects the `control_settings` table to exist before it is executed.
-
-### 7.3 Authentication environment variables
-Add the following settings to your local `Prototype/.env` file:
-
-```dotenv
-
-AUTH_DB_HOST=localhost
-
-AUTH_DB_PORT=5436
-
-AUTH_DB_NAME=scrum108_test_db
-
-AUTH_DB_USER=postgres
-
-AUTH_DB_PASSWORD=\<your_auth_database_password>
-
-AUTH_SECRET_KEY=\<your_private_random_secret>
-
-```
-
-Use your own database credentials and generate a strong random JWT signing secret. Do not commit `.env` files or share secret values.
-
-The port and database name above represent the local development configuration. Developers can use different values for their own PostgreSQL installations.
-
-### 7.4 Create the authentication database
-Create a PostgreSQL database for authentication, then execute the schema against it.
+## One-command local CI and Compose run
 
 For example, using `psql`:
 
@@ -947,7 +895,6 @@ kubectl wait --for=condition=Available deployment/argocd-repo-server -n argocd -
 kubectl get nodes -o wide
 kubectl get pods -n argocd -o wide
 ```
-=======
 - `401` â€“ incorrect login credentials, missing token or invalid/expired token.
 
 - `409` â€“ email address already registered.
@@ -962,7 +909,6 @@ Argo CD pods were reported ready.
 
 
 ### Subtask 2 — Configure the Application and repository access
-=======
 # SCRUM-108 â€” Multi-Building Database Design and Migration Notes
  c87348d31fe21f580ffeab3f8440725126810b62
 
@@ -1013,7 +959,7 @@ Open the Argo CD UI in one PowerShell window:
 ```powershell
 kubectl port-forward svc/argocd-server -n argocd 8080:443
 ```
-=======
+
 # Local Kubernetes Deployment with kind and Headlamp
 
 This section describes the local Kubernetes deployment for the complete IoT stack. It uses [kind-config.yaml](kind-config.yaml) to create a kind cluster and the manifests under `k8s/` to deploy the application.
@@ -1313,7 +1259,7 @@ their manifest references; Argo CD reconciles the GitOps commit; required
 workloads become healthy; and the API responds. Capture command output or
 screenshots for each completed subtask. Never include tokens, passwords,
 kubeconfig contents, or secret values in Jira.
-=======
+
 **Limitations and outstanding work:** Database settings and connections were mocked; MQTT publishing was not tested with a live broker; device-building mappings were mocked. Live persistence, cross-building update isolation and complete frontend/authentication/PostgreSQL/MQTT end-to-end behaviour remained unverified. The original report noted that SCRUM-121 disabled the legacy control-settings endpoints and that the frontend required migration. The team still needed to agree the admin-only update policy. Thus the four PASS results establish **logic isolation under mocks only**, not production-ready multi-building isolation.
 
 ---
@@ -1343,13 +1289,7 @@ The PostGIS image is currently used because the official PostgreSQL image could 
 
 ### Environment Setup
 
-Create a `.env` file in the project root using `.env.example` as a template.
-
-Set the following variable:
-
-```dotenv
-CONTROL_DB_PASSWORD=your_local_control_db_password
-```
+Copy `.env.example` to `Prototype/.env` and replace its placeholder credentials.
 
 Do not commit `.env` or actual database passwords to GitHub.
 
@@ -1366,19 +1306,19 @@ docker volume create controldb-data
 Validate the Docker Compose configuration:
 
 ```powershell
-docker compose config --quiet
+docker compose --env-file Prototype/.env config --quiet
 ```
 
 Start ControlDB:
 
 ```powershell
-docker compose up -d control-db
+docker compose --env-file Prototype/.env up -d control-db
 ```
 
 Check that the container is healthy:
 
 ```powershell
-docker compose ps control-db
+docker compose --env-file Prototype/.env ps control-db
 ```
 
 ### Automatic Database Initialization
@@ -1592,5 +1532,4 @@ Capture screenshots from the completed GitHub Actions run showing:
 For pull-request evidence, show the successful tests/build and confirm that no
 Docker Hub login or image push ran. Do not include passwords, tokens, or Secret
 values in screenshots.
-======= c87348d31fe21f580ffeab3f8440725126810b62
 Jo

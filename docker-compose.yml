@@ -136,7 +136,7 @@ services:
       CONTROL_DB_PORT: "5432"
       CONTROL_DB_NAME: ${CONTROL_DB_NAME:-control_settings_db}
       CONTROL_DB_USER: ${DB_USER:-postgres}
-      CONTROL_DB_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in Prototype/.env}
+      CONTROL_DB_PASSWORD: ${CONTROL_DB_PASSWORD:-${DB_PASSWORD:?Set DB_PASSWORD in Prototype/.env}}
     depends_on:
       database-init:
         condition: service_completed_successfully
@@ -269,12 +269,12 @@ services:
       CONTROL_DB_PORT: "5432"
       CONTROL_DB_NAME: ${CONTROL_DB_NAME:-control_settings_db}
       CONTROL_DB_USER: ${DB_USER:-postgres}
-      CONTROL_DB_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in Prototype/.env}
-      AUTH_DB_HOST: postgres
+      CONTROL_DB_PASSWORD: ${CONTROL_DB_PASSWORD:-${DB_PASSWORD:?Set DB_PASSWORD in Prototype/.env}}
+      AUTH_DB_HOST: control-db
       AUTH_DB_PORT: "5432"
       AUTH_DB_NAME: ${CONTROL_DB_NAME:-control_settings_db}
       AUTH_DB_USER: ${DB_USER:-postgres}
-      AUTH_DB_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in Prototype/.env}
+      AUTH_DB_PASSWORD: ${CONTROL_DB_PASSWORD:-${DB_PASSWORD:?Set DB_PASSWORD in Prototype/.env}}
       AUTH_SECRET_KEY: ${AUTH_SECRET_KEY:?Set AUTH_SECRET_KEY in Prototype/.env}
     depends_on:
       database-init:
@@ -294,7 +294,7 @@ services:
     environment:
       POSTGRES_DB: control_settings_db
       POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: ${CONTROL_DB_PASSWORD:?Set CONTROL_DB_PASSWORD in your local .env file}
+      POSTGRES_PASSWORD: ${CONTROL_DB_PASSWORD:-${DB_PASSWORD:?Set DB_PASSWORD in Prototype/.env}}
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U postgres -d control_settings_db"]
       interval: 5s

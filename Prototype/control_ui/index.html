@@ -634,8 +634,6 @@
                 grid-template-columns: 1fr;
             }
         }
-<<<<<<< HEAD
-=======
                 [hidden] {
             display: none !important;
         }
@@ -810,8 +808,6 @@
             height: 850px;
         }
     }
-
->>>>>>> c87348d31fe21f580ffeab3f8440725126810b62
     </style>
 </head>
 
@@ -858,8 +854,6 @@
                 <span id="connection-text">Checking API...</span>
             </div>
         </header>
-<<<<<<< HEAD
-=======
         <div class="card control-settings-content" style="margin-bottom:22px; padding:18px 24px;">
             <label for="building-select" style="font-weight:bold; display:block; margin-bottom:10px;">
                 Current Building
@@ -869,7 +863,6 @@
                 <option value="">Loading buildings...</option>
             </select>
         </div>
->>>>>>> c87348d31fe21f580ffeab3f8440725126810b62
 
         <div class="dashboard control-settings-content">
             <section class="card">
@@ -1138,13 +1131,6 @@
     const connectionDot = document.getElementById("connection-dot");
     const connectionText = document.getElementById("connection-text");
 
-    const API_URL = "http://127.0.0.1:8000/control-settings";
-
-<<<<<<< HEAD
-    function showStatus(message, type = "") {
-        statusMessage.textContent = message;
-        statusMessage.className = type;
-=======
 const registerForm = document.getElementById("register-form");
 const registerName = document.getElementById("register-name");
 const registerEmail = document.getElementById("register-email");
@@ -1158,7 +1144,7 @@ const showLoginButton = document.getElementById("show-login");
 const currentUserName = document.getElementById("current-user-name");
 const currentUserEmail = document.getElementById("current-user-email");
 
-const API_BASE_URL = "/api";
+const API_BASE_URL = "http://127.0.0.1:8000";
 const API_URL = API_BASE_URL + "/control-settings";
 const buildingSelect = document.getElementById("building-select");
 let selectedBuildingId = null;
@@ -1268,13 +1254,10 @@ async function authenticatedFetch(url, options = {}) {
     if (response.status === 401) {
         showLogin("Your session has expired. Please sign in again.");
         throw new Error("Session expired.");
->>>>>>> c87348d31fe21f580ffeab3f8440725126810b62
     }
 
-    function setConnection(online) {
-        connectionDot.classList.toggle("online", online);
-        connectionText.textContent = online ? "API Connected" : "API Disconnected";
-    }
+    return response;
+}
 
     function displaySettings(settings) {
         temperatureInput.value = settings.temperature_threshold;
